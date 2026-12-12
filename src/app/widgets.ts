@@ -1,0 +1,137 @@
+import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
+
+export interface Option { value: string; label: string; }
+
+@Component({
+  selector: 'z-select', standalone: true,
+  template: `
+    <div class="zsel">
+      <button type="button" class="zsel-btn" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+        <span>{{ label() }}</span><span aria-hidden="true">▾</span>
+      </button>
+      @if (open()) {
+        <div class="zsel-menu" role="listbox">
+          @for (o of options; track o.value) {
+            <button type="button" role="option" [attr.aria-selected]="o.value === value" [class.on]="o.value === value" (click)="pick(o)">{{ o.label }}</button>
+          }
+        </div>
+      }
+    </div>`,
+})
+export class ZSelect {
+  @Input() options: Option[] = [];
+  @Input() value = '';
+  @Output() valueChange = new EventEmitter<string>();
+  open = signal(false);
+  label(): string { return this.options.find((o) => o.value === this.value)?.label ?? this.value; }
+  pick(o: Option): void { this.value = o.value; this.open.set(false); this.valueChange.emit(o.value); }
+}
+
+@Component({
+  selector: 'z-info', standalone: true,
+  template: `
+    <span class="zinfo">
+      <button type="button" aria-label="Explicação" [attr.aria-expanded]="open()" (click)="open.set(!open())">ⓘ</button>
+      @if (open()) { <span class="zinfo-pop" role="note">{{ text }}</span> }
+    </span>`,
+})
+export class ZInfo {
+  @Input() text = '';
+  open = signal(false);
+}
+
+@Component({
+  selector: 'z-upload', standalone: true,
+  template: `
+    <div class="zupload">
+      @if (value) { <img [src]="value" alt="Prévia da imagem enviada"> } @else { <span class="zupload-empty">{{ emptyLabel }}</span> }
+      <div class="zupload-actions">
+        <label class="btn ghost small">
+          {{ value ? 'Troco a foto' : 'Envio uma foto' }}
+          <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onFile($event)" hidden>
+        </label>
+        @if (value) { <button type="button" class="btn ghost small" (click)="clear()">Removo</button> }
+      </div>
+    </div>`,
+})
+export class ZUpload {
+  @Input() value = '';
+  @Input() emptyLabel = 'Sem foto ainda';
+  @Output() valueChange = new EventEmitter<string>();
+  onFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { this.value = String(reader.result); this.valueChange.emit(this.value); };
+    reader.readAsDataURL(file);
+  }
+  clear(): void { this.value = ''; this.valueChange.emit(''); }
+}
+
+@Component({
+  selector: 'z-calendar', standalone: true,
+  template: `
+    <div class="zcal">
+      <div class="zcal-head">
+        <button type="button" aria-label="Mês anterior" (click)="move(-1)">‹</button>
+        <strong>{{ monthLabel() }}</strong>
+        <button type="button" aria-label="Próximo mês" (click)="move(1)">›</button>
+      </div>
+      <div class="zcal-grid" role="grid">
+        @for (d of weekDays; track d) { <span class="zcal-dow">{{ d }}</span> }
+        @for (day of days(); track day.key) {
+          @if (day.date) {
+            <button type="button" [class.on]="day.date === value" [disabled]="day.past" (click)="pick(day.date)">{{ day.label }}</button>
+          } @else { <span></span> }
+        }
+      </div>
+    </div>`,
+})
+export class ZCalendar {
+  @Input() value = '';
+  @Output() valueChange = new EventEmitter<string>();
+  cursor = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  weekDays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+  monthLabel(): string { return this.cursor().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); }
+  move(delta: number): void { const c = this.cursor(); this.cursor.set(new Date(c.getFullYear(), c.getMonth() + delta, 1)); }
+  days(): { key: string; date: string; label: number; past: boolean }[] {
+    const first = this.cursor();
+    const start = first.getDay();
+    const total = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const out: { key: string; date: string; label: number; past: boolean }[] = [];
+    for (let i = 0; i < start; i++) out.push({ key: `e${i}`, date: '', label: 0, past: true });
+    for (let d = 1; d <= total; d++) {
+      const date = new Date(first.getFullYear(), first.getMonth(), d);
+      const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      out.push({ key: iso, date: iso, label: d, past: date < today });
+    }
+    return out;
+  }
+  pick(date: string): void { this.value = date; this.valueChange.emit(date); }
+}
+
+@Component({
+  selector: 'z-confirm', standalone: true,
+  template: `
+    @if (open) {
+      <div class="zmodal-back" (click)="cancel.emit()">
+        <div class="zmodal" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
+          <h3>{{ title }}</h3><p>{{ text }}</p>
+          <div class="row end">
+            <button type="button" class="btn ghost" (click)="cancel.emit()">Volto atrás</button>
+            <button type="button" class="btn danger" (click)="confirm.emit()">{{ action }}</button>
+          </div>
+        </div>
+      </div>
+    }`,
+})
+export class ZConfirm {
+  @Input() open = false;
+  @Input() title = '';
+  @Input() text = '';
+  @Input() action = 'Confirmo';
+  @Output() confirm = new EventEmitter<void>();
+  @Output() cancel = new EventEmitter<void>();
+}
