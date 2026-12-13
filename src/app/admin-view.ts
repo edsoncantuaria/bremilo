@@ -2,16 +2,26 @@ import { Component, Input, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from './api';
 import { money, cepMask } from './i18n';
-import { ZConfirm, ZInfo, ZSelect, ZUpload, type Option } from './widgets';
+import { ZConfirm, ZInfo, ZMenu, ZSelect, ZUpload, type Option } from './widgets';
 import type { CoverageArea, Lead, Plan } from '../../shared/types';
 
 @Component({
-  selector: 'z-admin', standalone: true, imports: [FormsModule, ZConfirm, ZInfo, ZSelect, ZUpload],
+  selector: 'z-admin', standalone: true, imports: [FormsModule, ZConfirm, ZInfo, ZMenu, ZSelect, ZUpload],
   template: `
   @if (api.admin(); as data) {
     @if (view === 'mapa') {
       <section class="panel-head"><div><h1>Mapa e planos</h1><p>Vejo onde a fibra passa e quanto cada velocidade custa.</p></div>
         <button type="button" class="btn primary" (click)="newPlan()">Cadastro um plano</button></section>
+      <div class="fiber-strip">
+        <span class="fiber-line-inline" aria-hidden="true"></span>
+        <span>{{ data.coverage.length }} bairros na linha da fibra</span>
+        @if (data.metrics.openLeads > 0) { <span class="tag">{{ data.metrics.openLeads }} pedidos abertos</span> }
+        @if (data.metrics.installsToday > 0) { <span class="tag">{{ data.metrics.installsToday }} instalações hoje</span> }
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost small" [attr.aria-expanded]="mapOpen()"
+          (click)="mapOpen.set(!mapOpen())">{{ mapOpen() ? 'Oculto o mapa' : 'Vejo o mapa' }}</button>
+      </div>
+      @if (mapOpen()) {
       <div class="map-panel">
         <svg viewBox="0 0 900 300" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa de cobertura do provedor">
           <rect width="900" height="300" fill="#f7f8fa"/>
@@ -21,31 +31,34 @@ import type { CoverageArea, Lead, Plan } from '../../shared/types';
             <text [attr.x]="node.x > 700 ? node.x - 20 : node.x + 20" [attr.y]="node.y + 4" [attr.text-anchor]="node.x > 700 ? 'end' : 'start'">{{ node.label }}</text></g>
           }
         </svg>
-        <div class="metric-strip">
-          <span><strong>{{ data.metrics.subscribers }}</strong> assinantes</span>
-          <span><strong>{{ data.metrics.activeContracts }}</strong> contratos ativos</span>
-          <span><strong>{{ data.metrics.openLeads }}</strong> pedidos abertos</span>
-          <span><strong>{{ data.metrics.installsToday }}</strong> instalações hoje</span>
-          <span><strong>{{ money(data.metrics.receivedCents) }}</strong> recebido</span>
-        </div>
+      </div>
+      }
+      <div class="clean-toolbar">
+        <input type="search" class="search" placeholder="Busco plano" aria-label="Busco plano"
+          [value]="query()" (input)="query.set($any($event.target).value)">
+        <button type="button" class="chip-filter" [class.active]="!onlyActive()" [attr.aria-pressed]="!onlyActive()"
+          (click)="onlyActive.set(false)">Todos · {{ data.plans.length }}</button>
+        <button type="button" class="chip-filter" [class.active]="onlyActive()" [attr.aria-pressed]="onlyActive()"
+          (click)="onlyActive.set(true)">Ativos · {{ activePlans() }}</button>
       </div>
       <div class="table-wrap"><table>
         <thead><tr><th>Plano</th><th>Velocidade</th><th>Preço</th><th>Instalação</th><th>Equipamento</th><th></th></tr></thead>
         <tbody>
-          @for (plan of data.plans; track plan.id) {
+          @for (plan of visiblePlans(); track plan.id) {
             <tr [class.dim]="!plan.active">
               <td><strong>{{ plan.name }}</strong>@if (plan.featured) { <em class="tag">destaque</em> }<small>{{ plan.benefits }}</small></td>
               <td class="tabular">{{ plan.downMbps }}/{{ plan.upMbps }} Mbps<i class="ruler-bar" [style.width.%]="ruler(plan)"></i></td>
               <td class="tabular">{{ money(plan.priceCents) }}/mês</td>
               <td class="tabular">{{ plan.installCents ? money(plan.installCents) : 'grátis' }}</td>
               <td>@if (plan.photo) { <img class="thumb" [src]="plan.photo" [alt]="plan.equipment"> } {{ plan.equipment }}</td>
-              <td class="row end"><button type="button" class="btn ghost small" (click)="editPlan(plan)">Edito</button>
-              @if (plan.active) { <button type="button" class="btn ghost small" (click)="confirmPlan.set(plan)">Desativo</button> }</td>
+              <td class="row end"><z-menu [label]="'Ações ' + plan.name"
+                [items]="plan.active ? [{ label: 'Edito' }, { label: 'Desativo', danger: true }] : [{ label: 'Edito' }]"
+                (pick)="$event === 'Edito' ? editPlan(plan) : confirmPlan.set(plan)"></z-menu></td>
             </tr>
           } @empty { <tr><td colspan="6" class="empty">Nenhum plano ainda. Cadastro o primeiro para o site mostrar preço.</td></tr> }
         </tbody></table></div>
       @if (planForm()) {
-        <form class="form-panel" (ngSubmit)="savePlan()">
+        <form class="form-panel drawer" (ngSubmit)="savePlan()">
           <h2>{{ plan.id ? 'Edito o plano' : 'Cadastro um plano' }}</h2>
           <label>Nome<input name="name" required [(ngModel)]="plan.name"></label>
           <label>Download Mbps<input name="down" type="number" min="1" required [(ngModel)]="plan.downMbps"></label>
@@ -66,18 +79,27 @@ import type { CoverageArea, Lead, Plan } from '../../shared/types';
     @if (view === 'cobertura') {
       <section class="panel-head"><div><h1>Cobertura</h1><p>Cadastro cidade, bairro e faixa de CEP. A consulta do site responde só com esta base.</p></div>
         <button type="button" class="btn primary" (click)="newArea()">Cadastro um bairro</button></section>
+      <div class="clean-toolbar">
+        <input type="search" class="search" placeholder="Busco bairro ou cidade" aria-label="Busco bairro ou cidade"
+          [value]="query()" (input)="query.set($any($event.target).value)">
+        <button type="button" class="chip-filter" [class.active]="!onlyActive()" [attr.aria-pressed]="!onlyActive()"
+          (click)="onlyActive.set(false)">Todos · {{ data.coverage.length }}</button>
+        <button type="button" class="chip-filter" [class.active]="onlyActive()" [attr.aria-pressed]="onlyActive()"
+          (click)="onlyActive.set(true)">Atendidos</button>
+      </div>
       <div class="table-wrap"><table>
         <thead><tr><th>Bairro</th><th>Cidade</th><th>Faixa de CEP</th><th>Estado</th><th></th></tr></thead>
-        <tbody>@for (area of data.coverage; track area.id) {
+        <tbody>@for (area of visibleAreas(); track area.id) {
           <tr><td><span class="node-dot"></span><strong>{{ area.district }}</strong></td><td>{{ area.city }}</td>
           <td class="tabular">{{ cepMask(area.cepStart) }} – {{ cepMask(area.cepEnd) }}</td>
           <td><em class="tag" [class.off]="!area.active">{{ area.active ? 'atendido' : 'pausado' }}</em></td>
-          <td class="row end"><button type="button" class="btn ghost small" (click)="editArea(area)">Edito</button>
-          <button type="button" class="btn ghost small" (click)="confirmArea.set(area)">Removo</button></td></tr>
+          <td class="row end"><z-menu [label]="'Ações ' + area.district"
+            [items]="[{ label: 'Edito' }, { label: 'Removo', danger: true }]"
+            (pick)="$event === 'Edito' ? editArea(area) : confirmArea.set(area)"></z-menu></td></tr>
         } @empty { <tr><td colspan="5" class="empty">Nenhum bairro cadastrado. Sem base, o site não promete cobertura.</td></tr> }</tbody>
       </table></div>
       @if (areaForm()) {
-        <form class="form-panel" (ngSubmit)="saveArea()">
+        <form class="form-panel drawer" (ngSubmit)="saveArea()">
           <h2>{{ area.id ? 'Edito o bairro' : 'Cadastro um bairro' }}</h2>
           <label>Cidade<input name="city" required [(ngModel)]="area.city"></label>
           <label>Bairro<input name="district" required [(ngModel)]="area.district"></label>
@@ -91,7 +113,7 @@ import type { CoverageArea, Lead, Plan } from '../../shared/types';
     }
     @if (view === 'leads') {
       <section class="panel-head"><div><h1>Pedidos de contratação</h1><p>Acompanho o funil até a instalação.</p></div>
-        <a class="btn ghost" href="/api/admin/export.csv?kind=leads">Exporto CSV</a></section>
+        <z-menu label="Ações dos pedidos" [items]="[{ label: 'Exporto CSV', href: '/api/admin/export.csv?kind=leads' }]"></z-menu></section>
       <div class="funnel">
         @for (stage of stages; track stage) {
           <div class="funnel-col"><h2>{{ stage }} <span>{{ leadsIn(stage).length }}</span></h2>
@@ -121,6 +143,21 @@ export class AdminView {
   stages = ['novo', 'contatado', 'instalação agendada', 'instalado', 'sem cobertura', 'perdido'];
   stageOptions: Option[] = this.stages.map((s) => ({ value: s, label: s }));
   planForm = signal(false); areaForm = signal(false);
+  mapOpen = signal(false);
+  query = signal('');
+  onlyActive = signal(false);
+  activePlans(): number { return (this.api.admin()?.plans ?? []).filter((p) => p.active).length; }
+  visiblePlans(): Plan[] {
+    const q = this.query().trim().toLowerCase();
+    return (this.api.admin()?.plans ?? []).filter((p) =>
+      (!this.onlyActive() || p.active) && (!q || p.name.toLowerCase().includes(q)));
+  }
+  visibleAreas(): CoverageArea[] {
+    const q = this.query().trim().toLowerCase();
+    return (this.api.admin()?.coverage ?? []).filter((a) =>
+      (!this.onlyActive() || a.active)
+      && (!q || `${a.district} ${a.city}`.toLowerCase().includes(q)));
+  }
   confirmPlan = signal<Plan | null>(null); confirmArea = signal<CoverageArea | null>(null);
   plan = { id: 0, name: '', downMbps: 300, upMbps: 150, price: 79.9, install: 0, loyaltyMonths: 12, benefits: '', equipment: '', photo: '', featured: false };
   area = { id: 0, city: '', district: '', cepStart: '', cepEnd: '', polygon: '[]' };
@@ -138,7 +175,7 @@ export class AdminView {
   }
   async savePlan(): Promise<void> {
     const result = await this.api.run(() => this.api.post('/api/admin/plans', { ...this.plan, priceCents: Math.round(this.plan.price * 100), installCents: Math.round(this.plan.install * 100) }));
-    if (result) { this.planForm.set(false); this.api.notify('Plano salvo e já vale no site.'); await this.api.refresh(); }
+    if (result) { this.planForm.set(false); this.api.notify('Plano salvo e já vale no site.', { label: 'Cadastro outro plano', run: () => this.newPlan() }); await this.api.refresh(); }
   }
   async disablePlan(): Promise<void> {
     const plan = this.confirmPlan(); this.confirmPlan.set(null);
@@ -150,13 +187,20 @@ export class AdminView {
     let polygon: unknown = [];
     try { polygon = JSON.parse(this.area.polygon) as unknown; } catch { this.api.notify('O polígono precisa ser JSON válido.'); return; }
     const result = await this.api.run(() => this.api.post('/api/admin/coverage', { ...this.area, polygon }));
-    if (result) { this.areaForm.set(false); this.api.notify('Bairro salvo na base de cobertura.'); await this.api.refresh(); }
+    if (result) { this.areaForm.set(false); this.api.notify('Bairro salvo na base de cobertura.', { label: 'Cadastro outro bairro', run: () => this.newArea() }); await this.api.refresh(); }
   }
   async removeArea(): Promise<void> {
     const area = this.confirmArea(); this.confirmArea.set(null);
     if (area && await this.api.run(() => this.api.remove(`/api/admin/coverage/${area.id}`))) await this.api.refresh();
   }
   async moveLead(lead: Lead, status: string): Promise<void> {
-    if (await this.api.run(() => this.api.patch(`/api/admin/leads/${lead.id}`, { status }))) await this.api.loadAdmin();
+    const previous = lead.status;
+    if (await this.api.run(() => this.api.patch(`/api/admin/leads/${lead.id}`, { status }))) {
+      await this.api.loadAdmin();
+      this.api.notify(`Pedido de ${lead.name}: ${status}.`, {
+        label: 'Desfaço',
+        run: () => { void this.api.patch(`/api/admin/leads/${lead.id}`, { status: previous }).then(() => this.api.loadAdmin()); },
+      });
+    }
   }
 }

@@ -189,3 +189,31 @@ export class ZConfirm {
   @Output() confirm = new EventEmitter<void>();
   @Output() cancel = new EventEmitter<void>();
 }
+
+export interface MenuItem { label: string; href?: string; danger?: boolean; }
+@Component({
+  selector: 'z-menu', standalone: true,
+  template: `
+    <span class="zmenu">
+      <button type="button" class="btn ghost small" aria-haspopup="menu" [attr.aria-expanded]="open()"
+        [attr.aria-label]="label" (click)="open.set(!open())">…</button>
+      @if (open()) {
+        <span class="zmenu-pop" role="menu">
+          @for (item of items; track item.label) {
+            @if (item.href) {
+              <a role="menuitem" [href]="item.href" (click)="open.set(false)">{{ item.label }}</a>
+            } @else {
+              <button type="button" role="menuitem" [class.danger]="item.danger"
+                (click)="open.set(false); pick.emit(item.label)">{{ item.label }}</button>
+            }
+          }
+        </span>
+      }
+    </span>`,
+})
+export class ZMenu {
+  @Input() label = 'Ações';
+  @Input() items: MenuItem[] = [];
+  @Output() pick = new EventEmitter<string>();
+  open = signal(false);
+}

@@ -19,11 +19,15 @@ export class Api {
   admin = signal<AdminData | null>(null);
   sub = signal<SubscriberData | null>(null);
   toast = signal('');
+  toastAction = signal<{ label: string; run: () => void } | null>(null);
   busy = signal(false);
 
-  notify(message: string): void {
+  notify(message: string, action?: { label: string; run: () => void }): void {
     this.toast.set(message);
-    window.setTimeout(() => { if (this.toast() === message) this.toast.set(''); }, 5200);
+    this.toastAction.set(action ?? null);
+    window.setTimeout(() => {
+      if (this.toast() === message) { this.toast.set(''); this.toastAction.set(null); }
+    }, 6000);
   }
   async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...init });

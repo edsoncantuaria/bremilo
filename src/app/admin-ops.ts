@@ -2,15 +2,15 @@ import { Component, Input, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from './api';
 import { money, cepMask } from './i18n';
-import { ZSelect, ZUpload, type Option } from './widgets';
+import { ZMenu, ZSelect, ZUpload, type Option } from './widgets';
 
 @Component({
-  selector: 'z-admin-ops', standalone: true, imports: [FormsModule, ZSelect, ZUpload],
+  selector: 'z-admin-ops', standalone: true, imports: [FormsModule, ZMenu, ZSelect, ZUpload],
   template: `
   @if (api.admin(); as data) {
     @if (view === 'assinantes') {
       <section class="panel-head"><div><h1>Assinantes e contratos</h1><p>Cadastro quem assina, com foto, plano e vencimento.</p></div>
-        <div class="row"><a class="btn ghost" href="/api/admin/export.csv?kind=assinantes">Exporto CSV</a>
+        <div class="row"><z-menu label="Ações dos assinantes" [items]="[{ label: 'Exporto CSV', href: '/api/admin/export.csv?kind=assinantes' }]"></z-menu>
         <button type="button" class="btn primary" (click)="newSubscriber()">Cadastro um assinante</button></div></section>
       <div class="table-wrap"><table>
         <thead><tr><th>Assinante</th><th>Endereço</th><th>Contrato</th><th>Plano</th><th>Mensalidade</th><th></th></tr></thead>
@@ -24,7 +24,7 @@ import { ZSelect, ZUpload, type Option } from './widgets';
         } @empty { <tr><td colspan="6" class="empty">Nenhum assinante ainda.</td></tr> }</tbody>
       </table></div>
       @if (subForm()) {
-        <form class="form-panel" (ngSubmit)="saveSubscriber()">
+        <form class="form-panel drawer" (ngSubmit)="saveSubscriber()">
           <h2>{{ sub.id ? 'Edito o assinante' : 'Cadastro um assinante' }}</h2>
           <label>Nome<input name="name" required [(ngModel)]="sub.name"></label>
           <label>E-mail<input name="email" type="email" required [(ngModel)]="sub.email"></label>
@@ -48,7 +48,7 @@ import { ZSelect, ZUpload, type Option } from './widgets';
     }
     @if (view === 'faturas') {
       <section class="panel-head"><div><h1>Faturas</h1><p>{{ data.metrics.overdueInvoices }} vencidas somando {{ money(data.metrics.overdueCents) }}.</p></div>
-        <div class="row"><a class="btn ghost" href="/api/admin/export.csv?kind=faturas">Exporto CSV</a>
+        <div class="row"><z-menu label="Ações das faturas" [items]="[{ label: 'Exporto CSV', href: '/api/admin/export.csv?kind=faturas' }]"></z-menu>
         <button type="button" class="btn primary" (click)="generate()">Gero as faturas do mês</button></div></section>
       <div class="table-wrap"><table>
         <thead><tr><th>Fatura</th><th>Assinante</th><th>Referência</th><th>Vencimento</th><th>Valor</th><th>Pago</th><th>Estado</th></tr></thead>
@@ -101,14 +101,12 @@ import { ZSelect, ZUpload, type Option } from './widgets';
         <div class="row"><button type="submit" class="btn primary">Salvo os dados</button></div>
         <p class="muted">Site público: /?p={{ data.provider.slug }} · Campanha: /?p={{ data.provider.slug }}#campanha</p>
       </form>
-      <section class="metric-cards" aria-label="Métricas reais">
-        <div><strong>{{ data.metrics.subscribers }}</strong><span>assinantes</span></div>
-        <div><strong>{{ data.metrics.activeContracts }}</strong><span>contratos ativos</span></div>
-        <div><strong>{{ money(data.metrics.overdueCents) }}</strong><span>em faturas vencidas</span></div>
-        <div><strong>{{ money(data.metrics.receivedCents) }}</strong><span>recebido confirmado</span></div>
-        <div><strong>{{ data.metrics.openTickets }}</strong><span>chamados abertos</span></div>
-        <div><strong>{{ data.metrics.installsToday }}</strong><span>instalações hoje</span></div>
-      </section>
+      @if (data.metrics.overdueCents > 0 || data.metrics.openTickets > 0) {
+        <p class="exception-line">
+          @if (data.metrics.overdueCents > 0) { <span class="tag bad">{{ money(data.metrics.overdueCents) }} em faturas vencidas</span> }
+          @if (data.metrics.openTickets > 0) { <span class="tag">{{ data.metrics.openTickets }} chamados abertos</span> }
+        </p>
+      }
     }
   }`,
 })
@@ -137,7 +135,7 @@ export class AdminOps {
   }
   async saveSubscriber(): Promise<void> {
     const result = await this.api.run(() => this.api.post('/api/admin/subscribers', { ...this.sub, planId: Number(this.sub.planId) || null }));
-    if (result) { this.subForm.set(false); this.api.notify('Assinante salvo.'); await this.api.refresh(); }
+    if (result) { this.subForm.set(false); this.api.notify('Assinante salvo.', { label: 'Cadastro outro assinante', run: () => this.newSubscriber() }); await this.api.refresh(); }
   }
   async generate(): Promise<void> {
     const result = await this.api.run(() => this.api.post('/api/admin/invoices/generate', {}));
