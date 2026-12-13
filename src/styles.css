@@ -1,23 +1,23 @@
 :root {
-  --bg: #f7f8fa;
+  --bg: #e9ebe7;
   --surface: #ffffff;
-  --surface-2: #f7f8fa;
-  --surface-hover: #eef0f3;
-  --ink: #1a1d21;
-  --ink-2: #5f6b7a;
-  --line: #e3e6ea;
-  --line-strong: #c9d1d9;
+  --surface-2: #f8f9f6;
+  --surface-hover: #eef0ec;
+  --ink: #17211c;
+  --ink-2: #55635b;
+  --line: #dfe4df;
+  --line-strong: #c3ccc5;
   --accent: #063f33;
   --accent-hover: #042a22;
   --lime: #b7e26b;
   --petrol-deep: #042a22;
   --petrol-ink: #eaf7ef;
-  --primary: #1f2328;
+  --primary: #17211c;
   --ok: #1a7f37;
   --warn: #b54708;
   --danger: #b42318;
-  --radius: 5px;
-  font-family: "Inter Variable", Inter, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 7px;
+  font-family: "Mulish Variable", Mulish, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
 }
@@ -95,7 +95,7 @@ textarea { resize: vertical; }
 /* status chip: gray surface, 6px dot */
 .tag {
   display: inline-flex; align-items: center; gap: 6px; font-style: normal;
-  font-weight: 500; font-size: 12px; padding: 2px 8px; border-radius: 999px;
+  font-weight: 500; font-size: 12px; padding: 2px 8px; border-radius: var(--radius);
   background: var(--surface-2); border: 1px solid var(--line); color: var(--ink);
   margin-left: 6px; white-space: nowrap;
 }
@@ -244,7 +244,7 @@ textarea { resize: vertical; }
 .tag-btn.active::before{background:var(--lime)}
 .clean-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .clean-toolbar .search{border:1px solid var(--line,#e3e6ea);border-radius:6px;padding:7px 10px;min-height:36px;font:inherit;background:var(--surface,#fff);color:inherit;min-width:220px;max-width:340px}
-.chip-filter{border:1px solid var(--line,#e3e6ea);background:var(--surface,#fff);color:inherit;border-radius:999px;padding:5px 12px;min-height:32px;font:inherit}
+.chip-filter{border:1px solid var(--line,#e3e6ea);background:var(--surface,#fff);color:inherit;border-radius:var(--radius);padding:5px 12px;min-height:32px;font:inherit}
 .chip-filter.active{font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
 .form-panel.drawer{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(520px,100vw);overflow-y:auto;border-radius:0;box-shadow:-8px 0 24px rgba(26,29,33,.10);align-content:start}
 .drawer-back{position:fixed;inset:0;z-index:65;background:rgba(26,29,33,.32)}

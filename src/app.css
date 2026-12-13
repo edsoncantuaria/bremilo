@@ -10,25 +10,41 @@
 .auth-card form { display: grid; gap: 14px; }
 .auth-card h1 { font-size: 17px; }
 
+/* app logado: selo da identidade no cabeçalho verde-petróleo com nós lima; miolo neutro denso */
 .app-shell { min-height: 100vh; background: var(--bg); }
 .app-top {
   --pad: clamp(14px, 3vw, 36px);
   position: sticky; top: 0; z-index: 30; display: flex; justify-content: space-between;
   align-items: center; gap: 8px 14px; padding: 10px var(--pad) 0;
-  background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap;
+  background: var(--accent); border-bottom: 1px solid rgba(183, 226, 107, 0.25); flex-wrap: wrap;
 }
-.who { color: var(--ink-2); font-size: 13px; }
+.app-top :focus-visible { outline-color: var(--lime); }
+.app-top .brand, .app-top .brand.dark { color: var(--petrol-ink); }
+.app-top .brand-mark {
+  background: rgba(234, 247, 239, 0.10); color: var(--lime);
+  box-shadow: inset 0 0 0 1px rgba(183, 226, 107, 0.55);
+}
+.app-top .brand img { box-shadow: inset 0 0 0 1px rgba(234, 247, 239, 0.25); }
+.who { color: rgba(234, 247, 239, 0.78); font-size: 13px; }
+.app-top .btn.ghost {
+  background: rgba(234, 247, 239, 0.08); border-color: rgba(234, 247, 239, 0.35); color: var(--petrol-ink);
+}
+.app-top .btn.ghost:hover { background: rgba(234, 247, 239, 0.16); }
 .app-strip {
   flex-basis: 100%; display: flex; gap: 2px; flex-wrap: wrap;
   margin: 8px calc(-1 * var(--pad)) 0; padding: 0 var(--pad);
-  border-top: 1px solid var(--line); background: var(--surface);
+  border-top: 1px solid rgba(183, 226, 107, 0.25); background: var(--accent);
 }
 .app-strip button {
-  background: none; border: 0; color: var(--ink-2); font-weight: 400; font-size: 13px;
+  background: none; border: 0; color: rgba(234, 247, 239, 0.75); font-weight: 400; font-size: 13px;
   min-height: 40px; padding: 8px 12px; border-radius: 0; white-space: nowrap;
 }
-.app-strip button:hover { color: var(--ink); background: var(--surface-2); }
-.app-strip button.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+.app-strip button:hover { color: #ffffff; background: rgba(234, 247, 239, 0.08); }
+.app-strip button.on { color: #ffffff; font-weight: 600; box-shadow: inset 0 -2px 0 var(--lime); }
+.app-strip button.on::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--lime); margin-right: 8px; vertical-align: middle;
+}
 
 .app-main {
   min-width: 0; max-width: 1280px; margin: 0 auto;
@@ -202,11 +218,11 @@ tr.today { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent)
   .app-strip {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
     margin: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--line); background: #ffffff;
+    border-top: 1px solid rgba(183, 226, 107, 0.3); background: var(--petrol-deep);
     flex-wrap: nowrap; overflow-x: auto;
   }
   .app-strip button { flex: 1 0 auto; min-height: 48px; padding: 8px 10px; font-size: 12px; border-radius: 4px; }
-  .app-strip button.on { box-shadow: inset 0 2px 0 var(--accent); background: var(--surface-2); }
+  .app-strip button.on { box-shadow: inset 0 2px 0 var(--lime); background: rgba(234, 247, 239, 0.08); }
   .map-panel { min-height: 160px; }
   table { min-width: 560px; }
   .metric-cards div { border-right: 0; border-bottom: 1px solid var(--line); }

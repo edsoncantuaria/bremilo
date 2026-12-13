@@ -23,13 +23,13 @@ const browser = await chromium.launch();
 async function shot(name, width, setup) {
   const page = await browser.newPage({ viewport: { width, height: width > 800 ? 900 : 844 } });
   await setup(page);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(1100);
   await page.screenshot({ path: `capturas/${name}-${width}.png` });
   if (width === 1440 || name === 'landing') await page.screenshot({ path: `docs/assets/${name}-${width}.png` });
   await page.close();
 }
 const site = async (page) => { await page.goto(`http://127.0.0.1:${port}/`); await page.getByPlaceholder(/CEP, ex/).fill('24230-010'); };
-const plans = async (page) => { await page.goto(`http://127.0.0.1:${port}/#planos`); await page.waitForTimeout(400); await page.evaluate(() => document.getElementById('planos')?.scrollIntoView()); };
+const plans = async (page) => { await page.goto(`http://127.0.0.1:${port}/#planos`); await page.waitForTimeout(800); await page.evaluate(() => document.getElementById('planos')?.scrollIntoView()); };
 async function login(page, email, password) {
   await page.goto(`http://127.0.0.1:${port}/`);
   await page.getByRole('button', { name: 'Área do assinante' }).first().click();

@@ -14,12 +14,6 @@ import type { Plan } from '../../shared/types';
         @if (api.pub().provider?.logo) { <img [src]="api.pub().provider!.logo" alt=""> } @else { <span class="brand-mark">Z</span> }
         <strong>{{ providerName() }}</strong>
       </a>
-      <nav class="land-nav" aria-label="Site">
-        <button type="button" (click)="scrollTo('planos')">{{ t('plans') }}</button>
-        <button type="button" (click)="scrollTo('cobertura')">{{ t('coverage') }}</button>
-        <button type="button" (click)="scrollTo('campanha')">{{ t('campaign') }}</button>
-        <button type="button" (click)="scrollTo('faq')">{{ t('faq') }}</button>
-      </nav>
       <div class="land-actions">
         <z-language-picker [value]="lang" (valueChange)="setLang($event)"></z-language-picker>
         <button type="button" class="btn lime" (click)="enter.emit()">{{ t('subscriberArea') }}</button>
@@ -31,35 +25,40 @@ import type { Plan } from '../../shared/types';
         <svg viewBox="0 0 1120 460" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa de cobertura com nós de fibra ligados por linhas tracejadas">
           <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(234,247,239,0.08)"/></pattern></defs>
           <rect width="1120" height="460" fill="url(#grid)"/>
-          @for (line of fiberLines; track line) { <path [attr.d]="line" class="fiber-line"/> }
+          @for (line of fiberLines; track line; let li = $index) {
+            <path [attr.d]="line" class="fiber-line"/>
+            @for (p of pulses[li]; track $index) {
+              <circle [attr.cx]="p.x" [attr.cy]="p.y" r="3" class="fiber-pulse" [style.animation-delay.ms]="li * 400 + $index * 900"/>
+            }
+          }
           @for (node of nodes(); track node.label) {
             <g class="fiber-node"><circle [attr.cx]="node.x" [attr.cy]="node.y" r="4.5"/><circle [attr.cx]="node.x" [attr.cy]="node.y" r="10" class="node-ring"/>
             <text [attr.x]="node.x > 900 ? node.x - 18 : node.x + 18" [attr.y]="node.y + 4" [attr.text-anchor]="node.x > 900 ? 'end' : 'start'">{{ node.label }}</text></g>
           }
         </svg>
-        <div class="hero-overlay">
-          <p class="eyebrow">{{ providerName() }} · fibra óptica</p>
-          <h1>{{ t('tagline') }}</h1>
-          <p class="hero-sub">{{ t('coverageText') }}</p>
-          <form class="cep-form" (ngSubmit)="checkCep()">
-            <label class="sr" for="cep">{{ t('cepPlaceholder') }}</label>
-            <input id="cep" name="cep" inputmode="numeric" autocomplete="postal-code" [placeholder]="t('cepPlaceholder')" [(ngModel)]="cep">
-            <button type="submit" class="btn hero-cta">{{ t('checkCep') }}</button>
-          </form>
-          @if (coverageResult()) {
-            <p class="coverage-result" [class.ok]="coverageResult()!.covered" role="status">
-              {{ coverageResult()!.covered ? t('covered') + ' ' + coverageResult()!.area : t('notCovered') }}
-            </p>
+      </div>
+      <div class="hero-overlay">
+        <p class="eyebrow">{{ providerName() }} · fibra óptica</p>
+        <h1>{{ t('tagline') }}</h1>
+        <p class="hero-sub">{{ t('coverageText') }}</p>
+        <form class="cep-form" (ngSubmit)="checkCep()">
+          <label class="sr" for="cep">{{ t('cepPlaceholder') }}</label>
+          <input id="cep" name="cep" inputmode="numeric" autocomplete="postal-code" [placeholder]="t('cepPlaceholder')" [(ngModel)]="cep">
+          <button type="submit" class="btn hero-cta">{{ t('checkCep') }}</button>
+        </form>
+        @if (coverageResult()) {
+          <p class="coverage-result" [class.ok]="coverageResult()!.covered" role="status">
+            {{ coverageResult()!.covered ? t('covered') + ' ' + coverageResult()!.area : t('notCovered') }}
+          </p>
+        }
+        <div class="speed-ruler" aria-hidden="true">
+          @for (plan of api.pub().plans; track plan.id) {
+            <div class="ruler-row"><span>{{ plan.downMbps }} Mbps</span><i [style.width.%]="rulerWidth(plan)"></i></div>
           }
-          <div class="speed-ruler" aria-hidden="true">
-            @for (plan of api.pub().plans; track plan.id) {
-              <div class="ruler-row"><span>{{ plan.downMbps }} Mbps</span><i [style.width.%]="rulerWidth(plan)"></i></div>
-            }
-          </div>
         </div>
-        <div class="map-caption">{{ t('coverageTitle') }} · {{ api.pub().coverage.length }} bairros cadastrados
-          <z-info text="Cada nó é um bairro cadastrado pelo provedor. A consulta por CEP confere a faixa registrada, sem estimativa."></z-info>
-        </div>
+      </div>
+      <div class="map-caption">{{ t('coverageTitle') }} · {{ api.pub().coverage.length }} bairros cadastrados
+        <z-info text="Cada nó é um bairro cadastrado pelo provedor. A consulta por CEP confere a faixa registrada, sem estimativa."></z-info>
       </div>
     </section>
 
@@ -159,6 +158,13 @@ export class Landing {
     'M480 390 C640 370 740 360 860 295 S990 235 1060 190',
     'M760 210 C820 265 840 285 860 295',
     'M620 110 C680 155 720 185 760 210',
+  ];
+  /** pontos amostrados sobre cada curva de fibra: o pulso percorre a linha (só opacity/transform) */
+  pulses: { x: number; y: number }[][] = [
+    [{ x: 579, y: 329 }, { x: 656, y: 281 }, { x: 879, y: 142 }, { x: 981, y: 101 }],
+    [{ x: 610, y: 373 }, { x: 720, y: 351 }, { x: 945, y: 252 }, { x: 1010, y: 219 }],
+    [{ x: 804, y: 251 }, { x: 833, y: 277 }, { x: 851, y: 290 }],
+    [{ x: 669, y: 147 }, { x: 711, y: 177 }, { x: 742, y: 198 }],
   ];
   money = money; cepMask = cepMask;
   t(key: string): string { return dict[this.lang][key] ?? key; }

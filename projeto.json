@@ -1,0 +1,30 @@
+{
+  "nome": "Zelink",
+  "slug": "zelink",
+  "descricao": "Provedor regional de fibra: mapa de cobertura por CEP, planos na régua de velocidade, área do assinante com fatura, chamado, visita e teste de velocidade real",
+  "paleta": [
+    "#063F33 campo-verde-petroleo",
+    "#042A22 campo-profundo",
+    "#B7E26B lima-acao-e-nos",
+    "#EAF7EF tinta-clara-sobre-campo",
+    "#E9EBE7 app-fundo",
+    "#F8F9F6 superficie",
+    "#DFE4DF borda",
+    "#17211C tinta",
+    "#55635B tinta-secundaria"
+  ],
+  "fontes": ["Mulish Variable"],
+  "forma": "landing como mapa de cobertura em tela cheia sobre campo verde-petróleo: fibra tracejada com pulso percorrendo os nós lime dos bairros, consulta de CEP como estação do mapa (nó + trecho tracejado) e planos como estações numa linha de fibra com régua de velocidade proporcional ao download; raio 7 sem pílula",
+  "navegacao": "faixa de cobertura fixa no pé em campo profundo com indicador lime, que vira barra inferior no celular; no app logado o selo é o cabeçalho verde-petróleo com marca translúcida e nó lime na aba ativa, miolo neutro denso mantido",
+  "anti_padrao": [
+    "hero 2 colunas com screenshot",
+    "grade de cards iguais",
+    "inbox 3 colunas",
+    "lista+detalhe permanente como hero",
+    "kanban genérico",
+    "campo branco dominante com filete colorido",
+    "pílulas (raio 999px)"
+  ],
+  "campo": "verde-petróleo (#063F33/#042A22) ocupando a landing inteira com o mapa como fundo estrutural em largura total; app logado neutro denso (#E9EBE7/#F8F9F6) com lima contido em ação, foco e nós",
+  "layout": "Angular 20 + Hono; landing = mapa de cobertura em tela cheia (campo #063F33, fibra tracejada pulsando entre nós lime, CEP como estação, planos como estações na linha com régua scaleX, faixa de navegação fixa no pé), app logado com cabeçalho verde-petróleo e conteúdo neutro (#E9EBE7/#F8F9F6), fonte Mulish Variable self-hosted"
+}
