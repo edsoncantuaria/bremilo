@@ -10,7 +10,7 @@ export async function sendResetEmail(email: string, token: string): Promise<void
   const appUrl = process.env.APP_URL || 'http://localhost:8787';
   await transport.sendMail({
     from: process.env.SMTP_FROM || process.env.SMTP_USER || 'zelink@localhost', to: email,
-    subject: 'Zelink — redefinir minha senha',
-    text: `Eu pedi para redefinir minha senha no Zelink. Abro este link em até 1 hora: ${appUrl}/?reset=${token}\nSe não fui eu, ignoro esta mensagem.`,
+    subject: 'Zelink — redefinir senha',
+    text: `Redefinição de senha no Zelink. Abrir este link em até 1 hora: ${appUrl}/?reset=${token}\nSe não foi solicitado, ignorar esta mensagem.`,
   });
 }

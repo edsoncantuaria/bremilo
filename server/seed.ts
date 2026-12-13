@@ -5,7 +5,7 @@ import { hashPassword } from './auth.js';
 export function seedDemo(db: Db): void {
   if ((db.prepare('SELECT COUNT(*) c FROM providers').get() as { c: number }).c > 0) return;
   const p = db.prepare(`INSERT INTO providers(name,slug,legal_name,cnpj,email,phone,whatsapp,address,campaign_title,campaign_text) VALUES(?,?,?,?,?,?,?,?,?,?)`)
-    .run('Zelink Fibra', 'zelink-fibra', 'Zelink Fibra Telecom Ltda (fictício)', '00.000.000/0001-00', 'contato@zelink.example', '(21) 4000-0000', '5521999990000', 'Av. das Palmeiras, 1200 — Centro (fictício)', 'Instalação grátis neste mês', 'Eu contrato hoje, escolho o dia no calendário e a instalação sai por conta da casa.');
+    .run('Zelink Fibra', 'zelink-fibra', 'Zelink Fibra Telecom Ltda (fictício)', '00.000.000/0001-00', 'contato@zelink.example', '(21) 4000-0000', '5521999990000', 'Av. das Palmeiras, 1200 — Centro (fictício)', 'Instalação grátis neste mês', 'Contratação hoje, com dia escolhido no calendário e instalação por conta da casa.');
   const pid = Number(p.lastInsertRowid);
   db.prepare('INSERT INTO users(name,email,pass_hash,role,provider_id) VALUES(?,?,?,?,?)').run('Marina Costa', 'admin@zelink.example', hashPassword('zelink-admin-2026'), 'admin', pid);
   const areas: [string, string, string, string][] = [

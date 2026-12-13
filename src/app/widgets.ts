@@ -101,7 +101,7 @@ export class ZInfo {
       @if (value) { <img [src]="value" alt="Prévia da imagem enviada"> } @else { <span class="zupload-empty">{{ emptyLabel }}</span> }
       <div class="zupload-actions">
         <label class="btn ghost small">
-          {{ value ? 'Troco a foto' : 'Envio uma foto' }}
+          {{ value ? 'Trocar foto' : 'Enviar foto' }}
           <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onFile($event)" hidden>
         </label>
         @if (value) { <button type="button" class="btn ghost small" (click)="clear()">Removo</button> }
@@ -174,7 +174,7 @@ export class ZCalendar {
         <div class="zmodal" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
           <h3>{{ title }}</h3><p>{{ text }}</p>
           <div class="row end">
-            <button type="button" class="btn ghost" (click)="cancel.emit()">Volto atrás</button>
+            <button type="button" class="btn ghost" (click)="cancel.emit()">Voltar</button>
             <button type="button" class="btn danger" (click)="confirm.emit()">{{ action }}</button>
           </div>
         </div>

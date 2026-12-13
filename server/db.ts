@@ -7,7 +7,7 @@ export function openDb(path = process.env.DATABASE_PATH || 'data/zelink.db'): Db
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
-  CREATE TABLE IF NOT EXISTS providers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, legal_name TEXT DEFAULT '', cnpj TEXT DEFAULT '', email TEXT DEFAULT '', phone TEXT DEFAULT '', whatsapp TEXT DEFAULT '', address TEXT DEFAULT '', logo TEXT, campaign_title TEXT DEFAULT 'Instalação grátis neste mês', campaign_text TEXT DEFAULT 'Eu contrato hoje e a instalação sai por conta da casa, com agendamento pelo calendário.');
+  CREATE TABLE IF NOT EXISTS providers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, legal_name TEXT DEFAULT '', cnpj TEXT DEFAULT '', email TEXT DEFAULT '', phone TEXT DEFAULT '', whatsapp TEXT DEFAULT '', address TEXT DEFAULT '', logo TEXT, campaign_title TEXT DEFAULT 'Instalação grátis neste mês', campaign_text TEXT DEFAULT 'Contratação hoje e instalação por conta da casa, com agendamento pelo calendário.');
   CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, pass_hash TEXT NOT NULL, role TEXT NOT NULL, provider_id INTEGER, subscriber_id INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
   CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS reset_tokens(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL);

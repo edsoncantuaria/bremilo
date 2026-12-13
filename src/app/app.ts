@@ -83,11 +83,11 @@ export class App {
         { id: 'mapa', label: 'Mapa e planos' }, { id: 'cobertura', label: 'Cobertura' },
         { id: 'leads', label: 'Pedidos' }, { id: 'assinantes', label: 'Assinantes' },
         { id: 'faturas', label: 'Faturas' }, { id: 'chamados', label: 'Chamados' },
-        { id: 'provedor', label: 'Meu provedor' },
+        { id: 'provedor', label: 'Provedor' },
       ];
     }
     return [
-      { id: 'inicio', label: 'Minha fibra' }, { id: 'faturas', label: 'Faturas' },
+      { id: 'inicio', label: 'Fibra' }, { id: 'faturas', label: 'Faturas' },
       { id: 'suporte', label: 'Suporte' }, { id: 'velocidade', label: 'Velocidade' },
     ];
   }

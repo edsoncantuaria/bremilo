@@ -106,7 +106,7 @@ import type { Plan } from '../../shared/types';
     </section>
 
     <section class="band" id="contratar">
-      <div class="band-head"><h2>{{ t('hire') }}</h2><p>Preencho meus dados, escolho o dia e recebo a confirmação do provedor.</p></div>
+      <div class="band-head"><h2>{{ t('hire') }}</h2><p>Dados, escolha do dia e confirmação do provedor.</p></div>
       <form class="lead-form" (ngSubmit)="sendLead()">
         <label>{{ t('name') }}<input name="name" autocomplete="name" required [(ngModel)]="lead.name"></label>
         <label>{{ t('email') }}<input name="email" type="email" autocomplete="email" required [(ngModel)]="lead.email"></label>
