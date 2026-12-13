@@ -2,7 +2,7 @@
 
 Site, coverage map, plans, subscriber area and back office for a regional fiber ISP — in one product. Coverage check by ZIP code, subscription with an installation date, bill payment (in full or in part, 1–12 installments), support tickets with photos, technical visits and real speed measurement in the browser. The provider registers districts and ZIP ranges, plans with equipment photos, subscribers, contracts and invoices, and follows leads, tickets, installations and real metrics with CSV export.
 
-![Zelink landing with fiber coverage map](docs/assets/landing-1440.png)
+![Zelink landing as a full-screen petrol coverage map with lime fiber nodes](docs/assets/landing-1440.png)
 ![Plans on the speed ruler](docs/assets/planos-1440.png)
 The provider home opens with the petrol-and-lime fiber coverage map visible by default (collapsible), clickable exception badges, dense plan and lead lists with detail and form drawers, and actions in menus.
 

@@ -2,7 +2,7 @@
 
 Site, mapa de cobertura, planos, área do assinante e gestão para provedor regional de fibra — num produto só. Consulta de cobertura pelo CEP, contratação com dia de instalação, pagamento da fatura (tudo ou uma parte, de 1 a 12 vezes), chamado com foto, visita técnica e medição de velocidade real no navegador. O provedor cadastra bairros e faixas de CEP, planos com foto do equipamento, assinantes, contratos e faturas, e acompanha pedidos, chamados, instalações e métricas reais com exportação CSV.
 
-![Landing do Zelink com mapa de cobertura](docs/assets/landing-1440.png)
+![Landing do Zelink como campo verde-petróleo em tela cheia com o mapa de cobertura e nós lima](docs/assets/landing-1440.png)
 ![Planos na régua de velocidade](docs/assets/planos-1440.png)
 ![Mapa e planos do provedor](docs/assets/admin-mapa-1440.png)
 ![Faturas do assinante](docs/assets/assinante-1440.png)

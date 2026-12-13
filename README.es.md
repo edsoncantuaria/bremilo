@@ -2,7 +2,7 @@
 
 Sitio, mapa de cobertura, planes, área del abonado y gestión para un proveedor regional de fibra, en un solo producto. Consulta de cobertura por código postal, contratación con día de instalación, pago de la factura (todo o una parte, de 1 a 12 cuotas), tickets con foto, visitas técnicas y medición de velocidad real en el navegador. El proveedor registra barrios y rangos de código postal, planes con foto del equipo, abonados, contratos y facturas, y sigue pedidos, tickets, instalaciones y métricas reales con exportación CSV.
 
-![Landing de Zelink con mapa de cobertura](docs/assets/landing-1440.png)
+![Landing de Zelink como campo verde-petróleo a pantalla completa con el mapa de cobertura y nodos lima](docs/assets/landing-1440.png)
 ![Planes en la regla de velocidad](docs/assets/planos-1440.png)
 
 English: [README.md](README.md) · Português: [README.pt-BR.md](README.pt-BR.md)
