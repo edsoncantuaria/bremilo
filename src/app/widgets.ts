@@ -104,7 +104,7 @@ export class ZInfo {
           {{ value ? 'Trocar foto' : 'Enviar foto' }}
           <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onFile($event)" hidden>
         </label>
-        @if (value) { <button type="button" class="btn ghost small" (click)="clear()">Removo</button> }
+        @if (value) { <button type="button" class="btn ghost small" (click)="clear()">Remover</button> }
       </div>
     </div>`,
 })
@@ -185,7 +185,7 @@ export class ZConfirm {
   @Input() open = false;
   @Input() title = '';
   @Input() text = '';
-  @Input() action = 'Confirmo';
+  @Input() action = 'Confirmar';
   @Output() confirm = new EventEmitter<void>();
   @Output() cancel = new EventEmitter<void>();
 }

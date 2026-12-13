@@ -61,7 +61,7 @@ export function createApp(db: Db): Hono {
       db.prepare('INSERT INTO visits(provider_id,lead_id,kind,date,window,status) VALUES(?,?,?,?,?,?)').run(Number(provider.id), leadId, 'instalação', str(b.installDate), str(b.window) || 'manhã', 'agendada');
     }
     audit(db, null, 'lead.criado', String(leadId));
-    return c.json({ id: leadId, covered: !!area, message: area ? 'Recebi seu pedido e já reservei a data de instalação.' : 'Registrei seu interesse. Ainda não atendo esse CEP e aviso quando a fibra chegar.' }, 201);
+    return c.json({ id: leadId, covered: !!area, message: area ? 'Pedido registrado e data de instalação reservada.' : 'Interesse registrado. Este CEP ainda não tem cobertura; aviso enviado quando a fibra chegar.' }, 201);
   });
   app.post('/api/conversions', async (c) => {
     const b = await body(c);
@@ -90,7 +90,7 @@ export function createApp(db: Db): Hono {
   app.post('/api/auth/login', async (c) => {
     const b = await body(c);
     const email = str(b.email).toLowerCase();
-    if (rateLimited(`login:${email}`, 10)) return c.json({ error: 'Muitas tentativas. Aguarde um minuto e tento de novo.' }, 429);
+    if (rateLimited(`login:${email}`, 10)) return c.json({ error: 'Muitas tentativas. Aguarde um minuto e tente novamente.' }, 429);
     const user = userByEmail(db, email);
     if (!user || !verifyPassword(str(b.password), user.pass_hash)) return c.json({ error: 'E-mail ou senha não conferem.' }, 401);
     const token = createSession(db, user.id);

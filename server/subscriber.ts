@@ -37,7 +37,7 @@ export function registerSubscriber(app: Hono, db: Db): void {
     const remaining = Number(invoice.amount_cents) - Number(invoice.paid_cents);
     const amount = Math.round(num(b.amountCents));
     const installments = Math.round(num(b.installments) || 1);
-    if (amount <= 0 || amount > remaining) return c.json({ error: 'O valor precisa ser maior que zero e no máximo o saldo da fatura. Posso pagar uma parte agora e o resto depois.' }, 400);
+    if (amount <= 0 || amount > remaining) return c.json({ error: 'O valor precisa ser maior que zero e no máximo o saldo da fatura. É possível pagar uma parte agora e o resto depois.' }, 400);
     if (installments < 1 || installments > 12) return c.json({ error: 'Parcelamento de 1 a 12 vezes.' }, 400);
     const method = ['pix', 'cartao', 'boleto'].includes(str(b.method)) ? str(b.method) : 'pix';
     try {
@@ -83,7 +83,7 @@ export function registerSubscriber(app: Hono, db: Db): void {
     if (!contract || !plan) return c.json({ error: 'Contrato ou plano não encontrado.' }, 404);
     db.prepare('INSERT INTO plan_changes(subscriber_id,contract_id,plan_id) VALUES(?,?,?)').run(user.subscriberId, Number(contract.id), Number(plan.id));
     db.prepare('INSERT INTO tickets(provider_id,subscriber_id,subject,category,description) VALUES(?,?,?,?,?)')
-      .run(user.providerId, user.subscriberId, `Quero trocar para o plano ${String(plan.name)}`, 'troca de plano', 'Solicitei a troca pela área do assinante e aguardo a confirmação com a nova mensalidade.');
+      .run(user.providerId, user.subscriberId, `Troca para o plano ${String(plan.name)}`, 'troca de plano', 'Troca solicitada pela área do assinante, aguardando confirmação com a nova mensalidade.');
     return c.json({ ok: true, message: 'Pedido de troca registrado. O provedor confirma antes de mudar a mensalidade.' });
   });
 }

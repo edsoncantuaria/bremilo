@@ -40,7 +40,7 @@ export const dict: Record<Lang, Record<string, string>> = {
     covered: 'Hay fibra en esta dirección.', notCovered: 'Aún sin fibra en ese código postal. Dejar contacto para aviso cuando llegue.',
     hire: 'Contratar', month: '/mes', down: 'descarga', up: 'subida', install: 'instalación', free: 'gratis',
     loyalty: 'permanencia', months: 'meses', featured: 'más elegido', campaign: 'Campaña', talkWhats: 'Hablar por WhatsApp',
-    coverageTitle: 'Dónde ya pasa la fibra', coverageText: 'Consultar código postal contra la base registrada por el proveedor. Si no está, no invento cobertura.',
+    coverageTitle: 'Dónde ya pasa la fibra', coverageText: 'Consultar código postal contra la base registrada por el proveedor. Si no está, sin cobertura inventada.',
     plansTitle: 'Planes en la regla de velocidad', plansText: 'Descarga, subida, instalación y permanencia en la misma línea.',
     faq1q: '¿Cómo saber si hay fibra en casa?', faq1a: 'Consultar código postal aquí. La respuesta viene de los barrios y rangos registrados por el proveedor.',
     faq2q: '¿Pago de solo una parte de la factura?', faq2a: 'Sí. Pago parcial ahora, de 1 a 12 cuotas cuando el medio lo acepta y liquidación del resto después.',

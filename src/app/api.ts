@@ -38,7 +38,7 @@ export class Api {
   async run<T>(fn: () => Promise<T>): Promise<T | null> {
     this.busy.set(true);
     try { return await fn(); } catch (error) {
-      this.notify(error instanceof Error ? error.message : 'Algo falhou. Tento de novo.');
+      this.notify(error instanceof Error ? error.message : 'Algo falhou. Tente novamente.');
       return null;
     } finally { this.busy.set(false); }
   }

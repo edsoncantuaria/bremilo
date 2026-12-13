@@ -24,9 +24,9 @@ import type { Invoice } from '../../shared/types';
         <section class="due-band">
           <div><h2>Fatura de {{ invoice.reference }}</h2>
           <p>Vence em {{ invoice.dueDate }} · saldo <strong class="tabular">{{ money(invoice.amountCents - invoice.paidCents) }}</strong></p></div>
-          <button type="button" class="btn primary" (click)="startPay(invoice)">Pago agora</button>
+          <button type="button" class="btn primary" (click)="startPay(invoice)">Pagar agora</button>
         </section>
-      } @else { <p class="empty ok">Estou em dia. Nenhuma fatura aberta.</p> }
+      } @else { <p class="empty ok">Tudo em dia. Nenhuma fatura aberta.</p> }
       <section class="quick-grid">
         <div><h2>Próxima visita</h2><p>{{ nextVisit() || 'Nenhuma visita agendada.' }}</p></div>
         <div><h2>Última medição</h2><p>{{ lastSpeed() || 'Sem medição ainda.' }}</p></div>
@@ -42,7 +42,7 @@ import type { Invoice } from '../../shared/types';
           <td class="tabular">{{ money(invoice.amountCents) }}</td><td class="tabular">{{ money(invoice.amountCents - invoice.paidCents) }}</td>
           <td><em class="tag" [class.bad]="invoice.status === 'vencida'" [class.ok]="invoice.status === 'paga'">{{ invoice.status }}</em></td>
           <td class="row end"><button type="button" class="btn ghost small" (click)="secondCopy.set(invoice)">2ª via</button>
-          @if (invoice.amountCents > invoice.paidCents) { <button type="button" class="btn primary small" (click)="startPay(invoice)">Pago</button> }</td></tr>
+          @if (invoice.amountCents > invoice.paidCents) { <button type="button" class="btn primary small" (click)="startPay(invoice)">Pagar</button> }</td></tr>
         } @empty { <tr><td colspan="7" class="empty">Nenhuma fatura ainda.</td></tr> }</tbody>
       </table></div>
       @if (secondCopy(); as invoice) {
@@ -52,20 +52,20 @@ import type { Invoice } from '../../shared/types';
           <p>Referência {{ invoice.reference }} · vencimento {{ invoice.dueDate }}</p>
           <p class="invoice-total tabular">{{ money(invoice.amountCents - invoice.paidCents) }}</p>
           <p class="barcode tabular">{{ invoice.barcode }}</p>
-          <div class="row"><button type="button" class="btn ghost" (click)="print()">Imprimo a 2ª via</button>
-          <button type="button" class="btn ghost" (click)="secondCopy.set(null)">Fecho</button></div>
+          <div class="row"><button type="button" class="btn ghost" (click)="print()">Imprimir 2ª via</button>
+          <button type="button" class="btn ghost" (click)="secondCopy.set(null)">Fechar</button></div>
         </section>
       }
       @if (paying(); as invoice) {
         <form class="form-panel" (ngSubmit)="pay()">
-          <h2>Pago a fatura {{ invoice.code }}</h2>
-          <p class="muted">Saldo de {{ money(invoice.amountCents - invoice.paidCents) }}. Posso pagar uma parte agora e o resto depois.
-            <z-info text="O pagamento é criado no provedor configurado pelo seu provedor de internet. A confirmação chega por webhook assinado."></z-info></p>
+          <h2>Pagar fatura {{ invoice.code }}</h2>
+          <p class="muted">Saldo de {{ money(invoice.amountCents - invoice.paidCents) }}. É possível pagar uma parte agora e o resto depois.
+            <z-info text="O pagamento é criado no provedor configurado pelo provedor de internet. A confirmação chega por webhook assinado."></z-info></p>
           <label>Valor do pagamento agora R$<input name="amount" type="number" min="0.01" step="0.01" required [(ngModel)]="payForm.amount"></label>
           <label>Meio<z-select [options]="methodOptions" [value]="payForm.method" (valueChange)="payForm.method = $event"></z-select></label>
           <label>Parcelas<z-select [options]="installmentOptions" [value]="payForm.installments" (valueChange)="payForm.installments = $event"></z-select></label>
-          <div class="row"><button type="submit" class="btn primary" [disabled]="api.busy()">Continuo para pagar</button>
-          <button type="button" class="btn ghost" (click)="paying.set(null)">Cancelo</button></div>
+          <div class="row"><button type="submit" class="btn primary" [disabled]="api.busy()">Continuar para pagar</button>
+          <button type="button" class="btn ghost" (click)="paying.set(null)">Cancelar</button></div>
         </form>
       }
       <h2 class="subhead">Histórico de pagamentos</h2>
@@ -79,9 +79,9 @@ import type { Invoice } from '../../shared/types';
       </table></div>
     }
     @if (view === 'suporte') {
-      <section class="panel-head"><div><h1>Suporte e visitas</h1><p>Abro chamado com foto e agendo a visita técnica no calendário.</p></div></section>
+      <section class="panel-head"><div><h1>Suporte e visitas</h1><p>Abertura de chamado com foto e agendamento de visita técnica no calendário.</p></div></section>
       <form class="form-panel" (ngSubmit)="sendTicket()">
-        <h2>Abro um chamado</h2>
+        <h2>Abrir chamado</h2>
         <label>Assunto<input name="subject" required [(ngModel)]="ticket.subject"></label>
         <label>Categoria<z-select [options]="categoryOptions" [value]="ticket.category" (valueChange)="ticket.category = $event"></z-select></label>
         <label class="wide">O que está acontecendo<textarea name="description" rows="3" required [(ngModel)]="ticket.description"></textarea></label>
@@ -97,11 +97,11 @@ import type { Invoice } from '../../shared/types';
         } @empty { <p class="empty">Nenhum chamado ainda.</p> }
       </div>
       <form class="form-panel" (ngSubmit)="scheduleVisit()">
-        <h2>Agendo uma visita técnica</h2>
+        <h2>Agendar visita técnica</h2>
         <div class="wide"><z-calendar [value]="visit.date" (valueChange)="visit.date = $event"></z-calendar></div>
         <label>Período<z-select [options]="windowOptions" [value]="visit.window" (valueChange)="visit.window = $event"></z-select></label>
         <label>Observação<input name="notes" [(ngModel)]="visit.notes"></label>
-        <div class="row"><button type="submit" class="btn primary">Confirmo a visita</button></div>
+        <div class="row"><button type="submit" class="btn primary">Confirmar visita</button></div>
       </form>
       <div class="table-wrap"><table>
         <thead><tr><th>Dia</th><th>Tipo</th><th>Período</th><th>Estado</th></tr></thead>
@@ -127,9 +127,9 @@ import type { Invoice } from '../../shared/types';
         } @empty { <tr><td colspan="4" class="empty">Nenhuma medição registrada.</td></tr> }</tbody>
       </table></div>
       <form class="form-panel" (ngSubmit)="changePlan()">
-        <h2>Troco de plano</h2>
+        <h2>Trocar de plano</h2>
         <label>Plano desejado<z-select [options]="planOptions()" [value]="newPlanId" (valueChange)="newPlanId = $event"></z-select></label>
-        <div class="row"><button type="submit" class="btn primary">Peço a troca</button></div>
+        <div class="row"><button type="submit" class="btn primary">Solicitar troca</button></div>
       </form>
     }
   }`,
@@ -169,7 +169,7 @@ export class SubscriberView {
     }));
     if (result) {
       const url = typeof result['checkoutUrl'] === 'string' ? result['checkoutUrl'] : '';
-      this.api.notify(url ? 'Abro o pagamento no provedor configurado.' : 'Pagamento criado. Aguardo a confirmação do provedor.');
+      this.api.notify(url ? 'Pagamento aberto no provedor configurado.' : 'Pagamento criado. Aguardando confirmação do provedor.');
       if (url) window.open(url, '_blank', 'noopener');
       this.paying.set(null);
       await this.api.loadSubscriber();
@@ -178,7 +178,7 @@ export class SubscriberView {
   print(): void { window.print(); }
   async sendTicket(): Promise<void> {
     const result = await this.api.run(() => this.api.post('/api/subscriber/tickets', this.ticket));
-    if (result) { this.ticket = { subject: '', category: 'sinal', description: '', photo: '' }; this.api.notify('Chamado aberto. Acompanho por aqui.'); await this.api.loadSubscriber(); }
+    if (result) { this.ticket = { subject: '', category: 'sinal', description: '', photo: '' }; this.api.notify('Chamado aberto. Acompanhe o andamento por aqui.'); await this.api.loadSubscriber(); }
   }
   async scheduleVisit(): Promise<void> {
     const result = await this.api.run(() => this.api.post('/api/subscriber/visits', this.visit));
@@ -205,7 +205,7 @@ export class SubscriberView {
       await this.api.post('/api/subscriber/speedtests', { downMbps: down, upMbps: up, pingMs: ping });
       await this.api.loadSubscriber();
     } catch {
-      this.api.notify('Não consegui medir agora. Tento de novo em instantes.');
+      this.api.notify('Não foi possível medir agora. Tente novamente em instantes.');
     } finally { this.measuring.set(false); }
   }
   async changePlan(): Promise<void> {
