@@ -1,17 +1,18 @@
-import { Component, Input, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from './api';
 import { money, cepMask } from './i18n';
 import { ZMenu, ZSelect, ZUpload, type Option } from './widgets';
+import type { Invoice, Visit } from '../../shared/types';
 
 @Component({
   selector: 'z-admin-ops', standalone: true, imports: [FormsModule, ZMenu, ZSelect, ZUpload],
   template: `
   @if (api.admin(); as data) {
     @if (view === 'assinantes') {
-      <section class="panel-head"><div><h1>Assinantes e contratos</h1><p>Cadastro quem assina, com foto, plano e vencimento.</p></div>
-        <div class="row"><z-menu label="Ações dos assinantes" [items]="[{ label: 'Exporto CSV', href: '/api/admin/export.csv?kind=assinantes' }]"></z-menu>
-        <button type="button" class="btn primary" (click)="newSubscriber()">Cadastro um assinante</button></div></section>
+      <section class="panel-head"><div><h1>Assinantes e contratos</h1><p>Assinantes com foto, plano e vencimento.</p></div>
+        <div class="row"><z-menu label="Ações dos assinantes" [items]="[{ label: 'Exportar CSV', href: '/api/admin/export.csv?kind=assinantes' }]"></z-menu>
+        <button type="button" class="btn primary" (click)="newSubscriber()">Cadastrar assinante</button></div></section>
       <div class="table-wrap"><table>
         <thead><tr><th>Assinante</th><th>Endereço</th><th>Contrato</th><th>Plano</th><th>Mensalidade</th><th></th></tr></thead>
         <tbody>@for (sub of data.subscribers; track sub.id) {
@@ -20,12 +21,13 @@ import { ZMenu, ZSelect, ZUpload, type Option } from './widgets';
           <td>{{ contractOf(sub.id)?.code || '—' }}<small>{{ contractOf(sub.id)?.status || '' }}</small></td>
           <td>{{ contractOf(sub.id)?.planName || '—' }}</td>
           <td class="tabular">{{ contractOf(sub.id) ? money(contractOf(sub.id)!.priceCents) : '—' }}</td>
-          <td><button type="button" class="btn ghost small" (click)="editSubscriber(sub)">Edito</button></td></tr>
+          <td><button type="button" class="btn ghost small" (click)="editSubscriber(sub)">Editar</button></td></tr>
         } @empty { <tr><td colspan="6" class="empty">Nenhum assinante ainda.</td></tr> }</tbody>
       </table></div>
       @if (subForm()) {
+        <div class="drawer-back" (click)="subForm.set(false)"></div>
         <form class="form-panel drawer" (ngSubmit)="saveSubscriber()">
-          <h2>{{ sub.id ? 'Edito o assinante' : 'Cadastro um assinante' }}</h2>
+          <h2>{{ sub.id ? 'Editar assinante' : 'Cadastrar assinante' }}</h2>
           <label>Nome<input name="name" required [(ngModel)]="sub.name"></label>
           <label>E-mail<input name="email" type="email" required [(ngModel)]="sub.email"></label>
           <label>CPF/CNPJ<input name="document" [(ngModel)]="sub.document"></label>
@@ -41,36 +43,53 @@ import { ZMenu, ZSelect, ZUpload, type Option } from './widgets';
           }
           <div><span class="field-label">Foto do assinante</span>
             <z-upload [value]="sub.photo" emptyLabel="Sem foto ainda" (valueChange)="sub.photo = $event"></z-upload></div>
-          <div class="row"><button type="submit" class="btn primary">Salvo o assinante</button>
-          <button type="button" class="btn ghost" (click)="subForm.set(false)">Cancelo</button></div>
+          <div class="row"><button type="submit" class="btn primary">Salvar assinante</button>
+          <button type="button" class="btn ghost" (click)="subForm.set(false)">Cancelar</button></div>
         </form>
       }
     }
     @if (view === 'faturas') {
-      <section class="panel-head"><div><h1>Faturas</h1><p>{{ data.metrics.overdueInvoices }} vencidas somando {{ money(data.metrics.overdueCents) }}.</p></div>
-        <div class="row"><z-menu label="Ações das faturas" [items]="[{ label: 'Exporto CSV', href: '/api/admin/export.csv?kind=faturas' }]"></z-menu>
-        <button type="button" class="btn primary" (click)="generate()">Gero as faturas do mês</button></div></section>
+      <section class="panel-head">
+        <div>
+          <h1>Faturas</h1>
+          @if (data.metrics.overdueInvoices > 0) {
+            <div class="exception-line" style="margin-top:6px">
+              <button type="button" class="tag bad tag-btn" [class.active]="onlyOverdue()" [attr.aria-pressed]="onlyOverdue()"
+                (click)="onlyOverdue.set(!onlyOverdue())">{{ data.metrics.overdueInvoices }} vencidas · {{ money(data.metrics.overdueCents) }}</button>
+            </div>
+          } @else {
+            <p>Nenhuma fatura vencida.</p>
+          }
+        </div>
+        <div class="row"><z-menu label="Ações das faturas" [items]="[{ label: 'Exportar CSV', href: '/api/admin/export.csv?kind=faturas' }]"></z-menu>
+        <button type="button" class="btn primary" (click)="generate()">Gerar faturas do mês</button></div></section>
       <div class="table-wrap"><table>
         <thead><tr><th>Fatura</th><th>Assinante</th><th>Referência</th><th>Vencimento</th><th>Valor</th><th>Pago</th><th>Estado</th></tr></thead>
-        <tbody>@for (invoice of data.invoices; track invoice.id) {
+        <tbody>@for (invoice of visibleInvoices(); track invoice.id) {
           <tr><td><strong>{{ invoice.code }}</strong></td><td>{{ subscriberName(invoice.subscriberId) }}</td>
           <td>{{ invoice.reference }}</td><td class="tabular">{{ invoice.dueDate }}</td>
           <td class="tabular">{{ money(invoice.amountCents) }}</td><td class="tabular">{{ money(invoice.paidCents) }}</td>
           <td><em class="tag" [class.bad]="invoice.status === 'vencida'" [class.ok]="invoice.status === 'paga'">{{ invoice.status }}</em></td></tr>
-        } @empty { <tr><td colspan="7" class="empty">Nenhuma fatura gerada.</td></tr> }</tbody>
+        } @empty { <tr><td colspan="7" class="empty">{{ onlyOverdue() ? 'Nenhuma fatura vencida.' : 'Nenhuma fatura gerada.' }}</td></tr> }</tbody>
       </table></div>
     }
     @if (view === 'chamados') {
-      <section class="panel-head"><div><h1>Chamados e visitas</h1><p>Suporte, instalações do dia e visitas técnicas na mesma fila.</p></div></section>
+      <section class="panel-head">
+        <div><h1>Chamados e visitas</h1><p>Suporte, instalações do dia e visitas técnicas na mesma fila.</p></div>
+        @if (data.metrics.installsToday > 0 || onlyToday()) {
+          <button type="button" class="tag tag-btn" [class.active]="onlyToday()" [attr.aria-pressed]="onlyToday()"
+            (click)="onlyToday.set(!onlyToday())">Instalações hoje · {{ data.metrics.installsToday }}</button>
+        }
+      </section>
       <h2 class="subhead">Instalações e visitas</h2>
       <div class="table-wrap"><table>
         <thead><tr><th>Dia</th><th>Tipo</th><th>Quem</th><th>Período</th><th>Estado</th></tr></thead>
-        <tbody>@for (visit of data.visits; track visit.id) {
+        <tbody>@for (visit of visibleVisits(); track visit.id) {
           <tr [class.today]="isToday(visit.date)"><td class="tabular">{{ visit.date }}</td><td>{{ visit.kind }}</td>
           <td>{{ visit.subscriberId ? subscriberName(visit.subscriberId) : leadName(visit.leadId) }}<small>{{ visit.notes }}</small></td>
           <td>{{ visit.window }}</td>
           <td><z-select [options]="visitOptions" [value]="visit.status" (valueChange)="moveVisit(visit.id, $event)"></z-select></td></tr>
-        } @empty { <tr><td colspan="5" class="empty">Nenhuma visita agendada.</td></tr> }</tbody>
+        } @empty { <tr><td colspan="5" class="empty">{{ onlyToday() ? 'Nenhuma visita agendada para hoje.' : 'Nenhuma visita agendada.' }}</td></tr> }</tbody>
       </table></div>
       <h2 class="subhead">Chamados de suporte</h2>
       <div class="ticket-list">
@@ -98,14 +117,18 @@ import { ZMenu, ZSelect, ZUpload, type Option } from './widgets';
         <label class="wide">Texto da campanha<input name="campaignText" [(ngModel)]="provider.campaignText"></label>
         <div><span class="field-label">Logo do provedor</span>
           <z-upload [value]="provider.logo" emptyLabel="Sem logo ainda" (valueChange)="provider.logo = $event"></z-upload></div>
-        <div class="row"><button type="submit" class="btn primary">Salvo os dados</button></div>
+        <div class="row"><button type="submit" class="btn primary">Salvar dados</button></div>
         <p class="muted">Site público: /?p={{ data.provider.slug }} · Campanha: /?p={{ data.provider.slug }}#campanha</p>
       </form>
       @if (data.metrics.overdueCents > 0 || data.metrics.openTickets > 0) {
-        <p class="exception-line">
-          @if (data.metrics.overdueCents > 0) { <span class="tag bad">{{ money(data.metrics.overdueCents) }} em faturas vencidas</span> }
-          @if (data.metrics.openTickets > 0) { <span class="tag">{{ data.metrics.openTickets }} chamados abertos</span> }
-        </p>
+        <div class="exception-line">
+          @if (data.metrics.overdueCents > 0) {
+            <button type="button" class="tag bad tag-btn" (click)="navigate.emit({ view: 'faturas', filter: 'overdue' })">{{ money(data.metrics.overdueCents) }} em faturas vencidas</button>
+          }
+          @if (data.metrics.openTickets > 0) {
+            <button type="button" class="tag tag-btn" (click)="navigate.emit({ view: 'chamados' })">{{ data.metrics.openTickets }} chamados abertos</button>
+          }
+        </div>
       }
     }
   }`,
@@ -113,8 +136,15 @@ import { ZMenu, ZSelect, ZUpload, type Option } from './widgets';
 export class AdminOps {
   api = inject(Api);
   @Input() view = 'assinantes';
+  @Input() set filter(value: string) {
+    this.onlyOverdue.set(value === 'overdue');
+    this.onlyToday.set(value === 'today');
+  }
+  @Output() navigate = new EventEmitter<{ view: string; filter?: string }>();
   money = money; cepMask = cepMask;
   subForm = signal(false);
+  onlyOverdue = signal(false);
+  onlyToday = signal(false);
   sub = { id: 0, name: '', email: '', document: '', phone: '', address: '', cep: '', city: '', district: '', photo: '', planId: '', dueDay: 10, password: '' };
   provider = { name: '', legalName: '', cnpj: '', email: '', phone: '', whatsapp: '', address: '', logo: '', campaignTitle: '', campaignText: '' };
   ticketOptions: Option[] = ['aberto', 'em atendimento', 'visita agendada', 'resolvido'].map((s) => ({ value: s, label: s }));
@@ -123,6 +153,14 @@ export class AdminOps {
   syncProvider(): void {
     const p = this.api.admin()?.provider;
     if (p) this.provider = { name: p.name, legalName: p.legalName, cnpj: p.cnpj, email: p.email, phone: p.phone, whatsapp: p.whatsapp, address: p.address, logo: p.logo ?? '', campaignTitle: p.campaignTitle, campaignText: p.campaignText };
+  }
+  visibleInvoices(): Invoice[] {
+    const list = this.api.admin()?.invoices ?? [];
+    return this.onlyOverdue() ? list.filter((i) => i.status === 'vencida') : list;
+  }
+  visibleVisits(): Visit[] {
+    const list = this.api.admin()?.visits ?? [];
+    return this.onlyToday() ? list.filter((v) => this.isToday(v.date)) : list;
   }
   contractOf(subscriberId: number) { return this.api.admin()?.contracts.find((c) => c.subscriberId === subscriberId); }
   subscriberName(id: number): string { return this.api.admin()?.subscribers.find((s) => s.id === id)?.name ?? '—'; }
@@ -135,7 +173,7 @@ export class AdminOps {
   }
   async saveSubscriber(): Promise<void> {
     const result = await this.api.run(() => this.api.post('/api/admin/subscribers', { ...this.sub, planId: Number(this.sub.planId) || null }));
-    if (result) { this.subForm.set(false); this.api.notify('Assinante salvo.', { label: 'Cadastro outro assinante', run: () => this.newSubscriber() }); await this.api.refresh(); }
+    if (result) { this.subForm.set(false); this.api.notify('Assinante salvo.', { label: 'Cadastrar outro assinante', run: () => this.newSubscriber() }); await this.api.refresh(); }
   }
   async generate(): Promise<void> {
     const result = await this.api.run(() => this.api.post('/api/admin/invoices/generate', {}));

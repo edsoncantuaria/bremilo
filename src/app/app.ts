@@ -32,14 +32,14 @@ interface NavItem { id: string; label: string; }
           </div>
         <nav class="coverage-strip app-strip" aria-label="Navegação do sistema">
           @for (item of navItems(); track item.id) {
-            <button type="button" [class.on]="view() === item.id" (click)="view.set(item.id)">{{ item.label }}</button>
+            <button type="button" [class.on]="view() === item.id" (click)="openView(item.id)">{{ item.label }}</button>
           }
         </nav>
         </header>
         <main class="app-main">
           @if (api.user()?.role === 'admin') {
-            @if (['mapa','cobertura','leads'].includes(view())) { <z-admin [view]="view()"></z-admin> }
-            @else { <z-admin-ops [view]="view()"></z-admin-ops> }
+            @if (['mapa','cobertura','leads'].includes(view())) { <z-admin [view]="view()" (navigate)="openView($event.view, $event.filter)"></z-admin> }
+            @else { <z-admin-ops [view]="view()" [filter]="viewFilter()" (navigate)="openView($event.view, $event.filter)"></z-admin-ops> }
           } @else {
             <z-subscriber [view]="view()"></z-subscriber>
           }
@@ -59,8 +59,13 @@ export class App {
   api = inject(Api);
   screen = signal<'site' | 'auth' | 'app'>('site');
   view = signal('mapa');
+  viewFilter = signal('');
   lang = signal<Lang>('pt-BR');
   ready = signal(false);
+  openView(nextView: string, filter = ''): void {
+    this.viewFilter.set(filter);
+    this.view.set(nextView);
+  }
   constructor() {
     void this.api.run(async () => {
       await this.api.loadPublic();
@@ -96,6 +101,7 @@ export class App {
   }
   goSite(): void { queueMicrotask(() => this.screen.set('site')); }
   afterAuth(): void {
+    this.viewFilter.set('');
     this.view.set(this.api.user()?.role === 'admin' ? 'mapa' : 'inicio');
     queueMicrotask(() => this.screen.set('app'));
     window.scrollTo(0, 0);
