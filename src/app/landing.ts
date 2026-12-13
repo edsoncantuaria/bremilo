@@ -2,11 +2,11 @@ import { Component, EventEmitter, Input, Output, inject, signal } from '@angular
 import { FormsModule } from '@angular/forms';
 import { Api } from './api';
 import { dict, money, cepMask, type Lang } from './i18n';
-import { ZCalendar, ZInfo, ZSelect, type Option } from './widgets';
+import { ZCalendar, ZInfo, ZLanguagePicker, ZSelect, type Option } from './widgets';
 import type { Plan } from '../../shared/types';
 
 @Component({
-  selector: 'z-landing', standalone: true, imports: [FormsModule, ZCalendar, ZInfo, ZSelect],
+  selector: 'z-landing', standalone: true, imports: [FormsModule, ZCalendar, ZInfo, ZLanguagePicker, ZSelect],
   template: `
   <div class="landing">
     <header class="land-top">
@@ -21,7 +21,7 @@ import type { Plan } from '../../shared/types';
         <button type="button" (click)="scrollTo('faq')">{{ t('faq') }}</button>
       </nav>
       <div class="land-actions">
-        <z-select [options]="langOptions" [value]="lang" (valueChange)="setLang($event)"></z-select>
+        <z-language-picker [value]="lang" (valueChange)="setLang($event)"></z-language-picker>
         <button type="button" class="btn lime" (click)="enter.emit()">{{ t('subscriberArea') }}</button>
       </div>
     </header>
@@ -154,7 +154,6 @@ export class Landing {
   coverageResult = signal<{ covered: boolean; area: string } | null>(null);
   leadResult = signal('');
   openFaq = signal('');
-  langOptions: Option[] = [{ value: 'pt-BR', label: 'Português' }, { value: 'en', label: 'English' }, { value: 'es', label: 'Español' }];
   fiberLines = ['M70 390 C180 300 220 330 320 230 S520 120 590 70', 'M70 390 C200 380 300 400 430 320 S560 250 600 190', 'M320 230 C380 300 420 330 430 320', 'M180 120 C240 170 280 200 320 230'];
   money = money; cepMask = cepMask;
   t(key: string): string { return dict[this.lang][key] ?? key; }

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, Output, signal } from '@angular/core';
 
 export interface Option { value: string; label: string; }
 
@@ -25,6 +25,60 @@ export class ZSelect {
   open = signal(false);
   label(): string { return this.options.find((o) => o.value === this.value)?.label ?? this.value; }
   pick(o: Option): void { this.value = o.value; this.open.set(false); this.valueChange.emit(o.value); }
+}
+
+export interface LanguageOption { value: string; code: string; name: string; flag: string; }
+
+// Bandeiras flag-icons 4x3 (lipis, MIT) embutidas em public/flags: pt-BR=Brasil, EN=EUA, ES=Espanha.
+export const LANGUAGE_OPTIONS: LanguageOption[] = [
+  { value: 'pt-BR', code: 'PT', name: 'Português', flag: 'flags/br.svg' },
+  { value: 'en', code: 'EN', name: 'English', flag: 'flags/us.svg' },
+  { value: 'es', code: 'ES', name: 'Español', flag: 'flags/es.svg' },
+];
+
+@Component({
+  selector: 'z-language-picker', standalone: true,
+  template: `
+    <div class="lang-picker">
+      <button type="button" class="lang-btn" aria-haspopup="listbox" [attr.aria-expanded]="open()"
+        [attr.aria-label]="label() + ': ' + current().name" (click)="open.set(!open())">
+        <img class="lang-flag" [src]="current().flag" alt="" width="20" height="15">
+        <span class="lang-code">{{ current().code }}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+      @if (open()) {
+        <ul class="lang-list" role="listbox" [attr.aria-label]="label()">
+          @for (o of options; track o.value) {
+            <li>
+              <button type="button" role="option" [attr.aria-selected]="o.value === value"
+                [attr.aria-label]="o.name" class="lang-option" [class.is-active]="o.value === value"
+                (click)="pick(o)">
+                <img class="lang-flag" [src]="o.flag" alt="" width="20" height="15">
+                <span class="lang-code">{{ o.code }}</span>
+                <span class="lang-check" aria-hidden="true">{{ o.value === value ? '✓' : '' }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>`,
+})
+export class ZLanguagePicker {
+  @Input() value = 'pt-BR';
+  @Output() valueChange = new EventEmitter<string>();
+  options = LANGUAGE_OPTIONS;
+  open = signal(false);
+  current(): LanguageOption {
+    return this.options.find((o) => o.value === this.value) ?? this.options[0] as LanguageOption;
+  }
+  label(): string { return this.value === 'en' ? 'Language' : 'Idioma'; }
+  pick(o: LanguageOption): void { this.value = o.value; this.open.set(false); this.valueChange.emit(o.value); }
+  @HostListener('document:mousedown', ['$event'])
+  onDocument(event: MouseEvent): void {
+    if (this.open() && !(event.target as HTMLElement).closest('.lang-picker')) this.open.set(false);
+  }
+  @HostListener('document:keydown.escape')
+  onEscape(): void { this.open.set(false); }
 }
 
 @Component({
