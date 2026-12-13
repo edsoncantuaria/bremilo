@@ -4,7 +4,7 @@ Site, coverage map, plans, subscriber area and back office for a regional fiber 
 
 ![Zelink landing with fiber coverage map](docs/assets/landing-1440.png)
 ![Plans on the speed ruler](docs/assets/planos-1440.png)
-The provider home opens on a collapsed fiber strip (map on demand, exceptions only, search and chips, actions in menus, forms in drawers).
+The provider home opens with the petrol-and-lime fiber coverage map visible by default (collapsible), clickable exception badges, dense plan and lead lists with detail and form drawers, and actions in menus.
 
 ![Provider map and plans](docs/assets/admin-mapa-1440.png)
 ![Subscriber invoices](docs/assets/assinante-1440.png)

@@ -2,9 +2,9 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
-const port = 8792;
+const port = Number(process.env.SHOT_PORT) || 8792;
 const dbPath = '/tmp/zelink-shots.db';
-rmSync(dbPath, { force: true });
+for (const suffix of ['', '-wal', '-shm']) rmSync(`${dbPath}${suffix}`, { force: true });
 const server = spawn('npx', ['tsx', 'server/index.ts'], {
   env: { ...process.env, PORT: String(port), DATABASE_PATH: dbPath, SEED_DEMO: '1' },
   stdio: 'ignore', detached: true,

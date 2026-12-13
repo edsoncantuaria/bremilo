@@ -11,7 +11,7 @@ English: [README.md](README.md) · Português: [README.pt-BR.md](README.pt-BR.md
 
 Angular 20 + TypeScript (zoneless, componentes propios, sin UI nativa del navegador), Hono en Node 24 con `node:sqlite`, fuente Mulish autoalojada, Vitest y Playwright.
 
-## Cómo lo ejecuto
+## Cómo ejecutar
 
 ```bash
 npm ci
@@ -19,7 +19,7 @@ npm run build
 npm start          # http://localhost:8787
 ```
 
-Primer uso: abro el sitio, entro en "Área del abonado" y registro la cuenta del proveedor. Después registro barrios de cobertura y planes: el sitio solo responde cobertura con esa base registrada.
+Primer uso: abra el sitio, entre en "Área del abonado" y registre la cuenta del proveedor. Después registre barrios de cobertura y planes: el sitio solo responde cobertura con esa base registrada.
 
 `SEED_DEMO=1 npm start` carga datos ficticios etiquetados, solo para pruebas y capturas. Nunca viene activado.
 
