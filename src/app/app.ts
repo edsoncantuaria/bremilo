@@ -46,7 +46,13 @@ interface NavItem { id: string; label: string; }
         </main>
       </div>
     }
-    @if (api.toast()) { <div class="toast" role="status">{{ api.toast() }}</div> }
+    @if (api.toast()) {
+      <div class="toast" role="status"><span>{{ api.toast() }}</span>
+        @if (api.toastAction(); as act) {
+          <button type="button" class="toast-action" (click)="act.run(); api.toast.set('')">{{ act.label }}</button>
+        }
+      </div>
+    }
   `,
 })
 export class App {

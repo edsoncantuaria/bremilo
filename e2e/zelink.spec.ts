@@ -26,10 +26,11 @@ test('admin entra, vê mapa/planos e cadastra bairro', async ({ page }) => {
   await page.getByRole('button', { name: 'Entro na minha conta' }).click();
   await expect(page.getByRole('heading', { name: 'Mapa e planos' })).toBeVisible();
   await expect(page.getByText('Turbo 1000')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Vejo o mapa/ })).toBeVisible();
   await page.getByRole('button', { name: 'Cobertura', exact: true }).click();
   await page.getByRole('button', { name: 'Cadastro um bairro' }).click();
-  await page.getByLabel('Cidade').fill('Niterói');
-  await page.getByLabel('Bairro').fill('Santa Rosa');
+  await page.getByLabel('Cidade', { exact: true }).fill('Niterói');
+  await page.getByLabel('Bairro', { exact: true }).fill('Santa Rosa');
   await page.getByLabel('CEP inicial').fill('24240000');
   await page.getByLabel('CEP final').fill('24249999');
   await page.getByRole('button', { name: 'Salvo o bairro' }).click();
