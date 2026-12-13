@@ -27,36 +27,36 @@ import type { Plan } from '../../shared/types';
     </header>
 
     <section class="hero" id="top">
-      <div class="hero-copy">
-        <p class="eyebrow">{{ providerName() }} · fibra óptica</p>
-        <h1>{{ t('tagline') }}</h1>
-        <p class="hero-sub">{{ t('coverageText') }}</p>
-        <form class="cep-form" (ngSubmit)="checkCep()">
-          <label class="sr" for="cep">{{ t('cepPlaceholder') }}</label>
-          <input id="cep" name="cep" inputmode="numeric" autocomplete="postal-code" [placeholder]="t('cepPlaceholder')" [(ngModel)]="cep">
-          <button type="submit" class="btn lime">{{ t('checkCep') }}</button>
-        </form>
-        @if (coverageResult()) {
-          <p class="coverage-result" [class.ok]="coverageResult()!.covered" role="status">
-            {{ coverageResult()!.covered ? t('covered') + ' ' + coverageResult()!.area : t('notCovered') }}
-          </p>
-        }
-        <div class="speed-ruler" aria-hidden="true">
-          @for (plan of api.pub().plans; track plan.id) {
-            <div class="ruler-row"><span>{{ plan.downMbps }} Mbps</span><i [style.width.%]="rulerWidth(plan)"></i></div>
-          }
-        </div>
-      </div>
-      <div class="coverage-map" role="img" aria-label="Mapa de cobertura com nós de fibra ligados por linhas">
-        <svg viewBox="0 0 640 460" preserveAspectRatio="xMidYMid meet">
-          <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#e3e6ea"/></pattern></defs>
-          <rect width="640" height="460" fill="url(#grid)"/>
+      <div class="coverage-map hero-map">
+        <svg viewBox="0 0 1120 460" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa de cobertura com nós de fibra ligados por linhas tracejadas">
+          <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(234,247,239,0.08)"/></pattern></defs>
+          <rect width="1120" height="460" fill="url(#grid)"/>
           @for (line of fiberLines; track line) { <path [attr.d]="line" class="fiber-line"/> }
           @for (node of nodes(); track node.label) {
-            <g class="fiber-node"><circle [attr.cx]="node.x" [attr.cy]="node.y" r="4"/><circle [attr.cx]="node.x" [attr.cy]="node.y" r="9" class="node-ring"/>
-            <text [attr.x]="node.x > 480 ? node.x - 20 : node.x + 20" [attr.y]="node.y + 4" [attr.text-anchor]="node.x > 480 ? 'end' : 'start'">{{ node.label }}</text></g>
+            <g class="fiber-node"><circle [attr.cx]="node.x" [attr.cy]="node.y" r="4.5"/><circle [attr.cx]="node.x" [attr.cy]="node.y" r="10" class="node-ring"/>
+            <text [attr.x]="node.x > 900 ? node.x - 18 : node.x + 18" [attr.y]="node.y + 4" [attr.text-anchor]="node.x > 900 ? 'end' : 'start'">{{ node.label }}</text></g>
           }
         </svg>
+        <div class="hero-overlay">
+          <p class="eyebrow">{{ providerName() }} · fibra óptica</p>
+          <h1>{{ t('tagline') }}</h1>
+          <p class="hero-sub">{{ t('coverageText') }}</p>
+          <form class="cep-form" (ngSubmit)="checkCep()">
+            <label class="sr" for="cep">{{ t('cepPlaceholder') }}</label>
+            <input id="cep" name="cep" inputmode="numeric" autocomplete="postal-code" [placeholder]="t('cepPlaceholder')" [(ngModel)]="cep">
+            <button type="submit" class="btn hero-cta">{{ t('checkCep') }}</button>
+          </form>
+          @if (coverageResult()) {
+            <p class="coverage-result" [class.ok]="coverageResult()!.covered" role="status">
+              {{ coverageResult()!.covered ? t('covered') + ' ' + coverageResult()!.area : t('notCovered') }}
+            </p>
+          }
+          <div class="speed-ruler" aria-hidden="true">
+            @for (plan of api.pub().plans; track plan.id) {
+              <div class="ruler-row"><span>{{ plan.downMbps }} Mbps</span><i [style.width.%]="rulerWidth(plan)"></i></div>
+            }
+          </div>
+        </div>
         <div class="map-caption">{{ t('coverageTitle') }} · {{ api.pub().coverage.length }} bairros cadastrados
           <z-info text="Cada nó é um bairro cadastrado pelo provedor. A consulta por CEP confere a faixa registrada, sem estimativa."></z-info>
         </div>
@@ -154,7 +154,12 @@ export class Landing {
   coverageResult = signal<{ covered: boolean; area: string } | null>(null);
   leadResult = signal('');
   openFaq = signal('');
-  fiberLines = ['M70 390 C180 300 220 330 320 230 S520 120 590 70', 'M70 390 C200 380 300 400 430 320 S560 250 600 190', 'M320 230 C380 300 420 330 430 320', 'M180 120 C240 170 280 200 320 230'];
+  fiberLines = [
+    'M480 390 C610 310 660 280 760 210 S960 110 1050 75',
+    'M480 390 C640 370 740 360 860 295 S990 235 1060 190',
+    'M760 210 C820 265 840 285 860 295',
+    'M620 110 C680 155 720 185 760 210',
+  ];
   money = money; cepMask = cepMask;
   t(key: string): string { return dict[this.lang][key] ?? key; }
   providerName(): string { return this.api.pub().provider?.name || 'Zelink'; }
@@ -163,13 +168,13 @@ export class Landing {
   scrollTo(id: string): void { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); }
   rulerWidth(plan: Plan): number { const max = Math.max(1, ...this.api.pub().plans.map((p) => p.downMbps)); return Math.max(8, (plan.downMbps / max) * 100); }
   nodes(): { x: number; y: number; label: string }[] {
-    const spots = [[80, 380], [310, 225], [520, 80], [420, 320], [545, 195], [175, 120], [230, 345], [470, 150]];
+    const spots = [[560, 355], [760, 210], [985, 95], [860, 295], [1005, 200], [620, 110], [670, 330], [910, 145]];
     const areas = this.api.pub().coverage.slice(0, spots.length);
     return areas.map((area, i) => ({ x: spots[i][0], y: spots[i][1], label: areas.filter((a) => a.district === area.district).length > 1 ? `${area.district} · ${area.city}` : area.district }));
   }
   whatsappLink(): string {
     const whats = this.api.pub().provider?.whatsapp;
-    return whats ? `https://wa.me/${whats}?text=${encodeURIComponent('Olá, quero saber da fibra na minha rua.')}` : '';
+    return whats ? `https://wa.me/${whats}?text=${encodeURIComponent('Olá, gostaria de consultar a disponibilidade de fibra.')}` : '';
   }
   planOptions(): Option[] { return this.api.pub().plans.map((p) => ({ value: String(p.id), label: `${p.name} · ${money(p.priceCents)}${this.t('month')}` })); }
   windowOptions(): Option[] { return [{ value: 'manhã', label: this.t('morning') }, { value: 'tarde', label: this.t('afternoon') }]; }

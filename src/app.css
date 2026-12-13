@@ -44,10 +44,10 @@
 .panel-head p { color: var(--ink-2); margin: 2px 0 0; }
 .subhead { font-size: 14px; font-weight: 600; margin-top: 8px; }
 
-/* coverage map: neutral panel, thin accent lines */
+/* coverage map: deep petrol field, dashed fiber lines, lime nodes */
 .map-panel {
   position: relative; border-radius: var(--radius); overflow: hidden;
-  border: 1px solid var(--line); min-height: 280px; background: var(--surface);
+  border: 1px solid var(--petrol-deep); min-height: 260px; background: var(--accent);
 }
 .metric-strip {
   position: absolute; left: 0; right: 0; bottom: 0; display: flex;
@@ -80,7 +80,8 @@ td.row .btn + .btn { margin-left: 6px; }
 tr.dim { opacity: 0.55; }
 tr.today { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent); }
 .ruler-bar {
-  display: block; height: 4px; background: var(--accent);
+  display: block; height: 5px; background: var(--lime);
+  box-shadow: inset 0 0 0 1px rgba(6, 63, 51, 0.28);
   border-radius: 2px; margin-top: 6px; min-width: 16px;
 }
 
@@ -206,6 +207,7 @@ tr.today { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent)
   }
   .app-strip button { flex: 1 0 auto; min-height: 48px; padding: 8px 10px; font-size: 12px; border-radius: 4px; }
   .app-strip button.on { box-shadow: inset 0 2px 0 var(--accent); background: var(--surface-2); }
+  .map-panel { min-height: 160px; }
   table { min-width: 560px; }
   .metric-cards div { border-right: 0; border-bottom: 1px solid var(--line); }
   .metric-cards div:last-child { border-bottom: 0; }
@@ -218,13 +220,13 @@ tr.today { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent)
 }
 
 /* clean UX */
-.fiber-strip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--line,#e3e6ea);border-radius:6px;padding:10px 14px}
-.fiber-line-inline{flex:0 0 72px;height:2px;background:var(--accent,#2563eb);border-radius:2px}
+.fiber-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--line,#e3e6ea);border-radius:6px;padding:10px 14px}
+.fiber-line-inline{flex:0 0 72px;height:3px;background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 10px);border-radius:2px}
 .fiber-strip .spacer{flex:1}
 .clean-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.clean-toolbar .search{border:1px solid var(--line,#e3e6ea);border-radius:6px;padding:7px 10px;min-height:36px;font:inherit;background:var(--surface,#fff);color:inherit;min-width:220px}
+.clean-toolbar .search{border:1px solid var(--line,#e3e6ea);border-radius:6px;padding:7px 10px;min-height:36px;font:inherit;background:var(--surface,#fff);color:inherit;min-width:220px;max-width:340px}
 .chip-filter{border:1px solid var(--line,#e3e6ea);background:var(--surface,#fff);color:inherit;border-radius:999px;padding:5px 12px;min-height:32px;font:inherit;cursor:pointer}
-.chip-filter.active{font-weight:600;box-shadow:inset 0 -2px 0 var(--accent,#2563eb)}
+.chip-filter.active{font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
 .form-panel.drawer{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(520px,100vw);overflow-y:auto;border-radius:0;box-shadow:-8px 0 24px rgba(26,29,33,.10);align-content:start}
 .zmenu{position:relative;display:inline-block}
 .zmenu-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:60;background:var(--surface,#fff);border:1px solid var(--line,#e3e6ea);border-radius:6px;box-shadow:0 8px 24px rgba(26,29,33,.10);padding:4px;min-width:190px;display:grid}
@@ -233,4 +235,5 @@ tr.today { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent)
 .zmenu-pop button.danger{color:#b42318}
 .toast{display:flex;align-items:center;gap:14px}
 .toast-action{background:none;border:0;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:inherit;white-space:nowrap}
+.toast .toast-action{color:var(--lime)}
 .exception-line{display:flex;gap:8px;flex-wrap:wrap}
