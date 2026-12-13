@@ -1,6 +1,6 @@
 # Zelink
 
-Site, mapa de cobertura, planos, área do assinante e gestão para provedor regional de fibra — num produto só. Eu consulto se a fibra chega na minha rua pelo CEP, contrato escolhendo o dia da instalação e depois pago minha fatura (tudo ou uma parte, de 1 a 12 vezes), abro chamado com foto, agendo visita técnica e meço minha velocidade de verdade no navegador. O provedor cadastra bairros e faixas de CEP, planos com foto do equipamento, assinantes, contratos e faturas, e acompanha pedidos, chamados, instalações e métricas reais com exportação CSV.
+Site, mapa de cobertura, planos, área do assinante e gestão para provedor regional de fibra — num produto só. Consulta de cobertura pelo CEP, contratação com dia de instalação, pagamento da fatura (tudo ou uma parte, de 1 a 12 vezes), chamado com foto, visita técnica e medição de velocidade real no navegador. O provedor cadastra bairros e faixas de CEP, planos com foto do equipamento, assinantes, contratos e faturas, e acompanha pedidos, chamados, instalações e métricas reais com exportação CSV.
 
 ![Landing do Zelink com mapa de cobertura](docs/assets/landing-1440.png)
 ![Planos na régua de velocidade](docs/assets/planos-1440.png)
@@ -29,7 +29,7 @@ npm run build
 npm start          # http://localhost:8787
 ```
 
-Primeiro uso: abro o site, entro em "Minha área" e cadastro a conta do provedor. Depois cadastro bairros de cobertura e planos — o site só responde cobertura com essa base.
+Primeiro uso: abro o site, entro em "Área do assinante" e cadastro a conta do provedor. Depois cadastro bairros de cobertura e planos — o site só responde cobertura com essa base.
 
 `SEED_DEMO=1 npm start` carrega dados fictícios rotulados, só para testes e capturas. Nunca vem ligado.
 

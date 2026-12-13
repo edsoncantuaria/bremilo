@@ -53,7 +53,7 @@ export function registerSubscriber(app: Hono, db: Db): void {
   app.post('/api/subscriber/tickets', async (c) => {
     const user = subscriber(c, db); if (!user) return c.json({ error: 'Acesso restrito.' }, 403);
     const b = await body(c); const photo = str(b.photo);
-    if (str(b.subject).length < 3 || str(b.description).length < 5) return c.json({ error: 'Descreva o problema para eu abrir o chamado.' }, 400);
+    if (str(b.subject).length < 3 || str(b.description).length < 5) return c.json({ error: 'Descreva o problema para abrir o chamado.' }, 400);
     if (photo && !validImage(photo)) return c.json({ error: 'A foto precisa ser PNG, JPG ou WebP válido.' }, 400);
     const r = db.prepare('INSERT INTO tickets(provider_id,subscriber_id,subject,category,description,photo) VALUES(?,?,?,?,?,?)')
       .run(user.providerId, user.subscriberId, str(b.subject), str(b.category) || 'suporte', str(b.description), photo || null);
@@ -84,6 +84,6 @@ export function registerSubscriber(app: Hono, db: Db): void {
     db.prepare('INSERT INTO plan_changes(subscriber_id,contract_id,plan_id) VALUES(?,?,?)').run(user.subscriberId, Number(contract.id), Number(plan.id));
     db.prepare('INSERT INTO tickets(provider_id,subscriber_id,subject,category,description) VALUES(?,?,?,?,?)')
       .run(user.providerId, user.subscriberId, `Quero trocar para o plano ${String(plan.name)}`, 'troca de plano', 'Solicitei a troca pela área do assinante e aguardo a confirmação com a nova mensalidade.');
-    return c.json({ ok: true, message: 'Registrei meu pedido de troca. O provedor confirma antes de mudar a mensalidade.' });
+    return c.json({ ok: true, message: 'Pedido de troca registrado. O provedor confirma antes de mudar a mensalidade.' });
   });
 }

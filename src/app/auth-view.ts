@@ -23,7 +23,7 @@ import { dict, type Lang } from './i18n';
         </div>
       } @else if (mode() === 'register') {
         <h1>{{ t('register') }}</h1>
-        <p class="muted">Crio a conta do meu provedor e já cadastro planos e bairros de cobertura.</p>
+        <p class="muted">Conta do provedor com cadastro de planos e bairros de cobertura.</p>
         <form (ngSubmit)="register()">
           <label>{{ t('name') }}<input name="name" autocomplete="name" required [(ngModel)]="form.name"></label>
           <label>{{ t('providerName') }}<input name="providerName" required [(ngModel)]="form.providerName"></label>
@@ -73,6 +73,6 @@ export class AuthView {
   async reset(): Promise<void> {
     const token = new URLSearchParams(location.search).get('reset') || '';
     const result = await this.api.run(() => this.api.post('/api/auth/reset', { token, password: this.form.password }));
-    if (result) { this.api.notify('Senha trocada. Eu entro com a nova senha.'); this.mode.set('login'); }
+    if (result) { this.api.notify('Senha trocada. Entrar com a nova senha.'); this.mode.set('login'); }
   }
 }

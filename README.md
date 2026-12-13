@@ -1,6 +1,6 @@
 # Zelink
 
-Site, coverage map, plans, subscriber area and back office for a regional fiber ISP — in one product. I check whether fiber reaches my street by ZIP code, subscribe with an installation date, and later pay my bill (in full or in part, 1–12 installments), open support tickets with photos, schedule technical visits and measure my real speed in the browser. The provider registers districts and ZIP ranges, plans with equipment photos, subscribers, contracts and invoices, and follows leads, tickets, installations and real metrics with CSV export.
+Site, coverage map, plans, subscriber area and back office for a regional fiber ISP — in one product. Coverage check by ZIP code, subscription with an installation date, bill payment (in full or in part, 1–12 installments), support tickets with photos, technical visits and real speed measurement in the browser. The provider registers districts and ZIP ranges, plans with equipment photos, subscribers, contracts and invoices, and follows leads, tickets, installations and real metrics with CSV export.
 
 ![Zelink landing with fiber coverage map](docs/assets/landing-1440.png)
 ![Plans on the speed ruler](docs/assets/planos-1440.png)
@@ -26,7 +26,7 @@ npm run build
 npm start          # http://localhost:8787
 ```
 
-First use: open the site, choose "Minha área" and register the provider account. Then register coverage districts and plans — the public site answers ZIP checks only from that registered base.
+First use: open the site, choose "Área do assinante" and register the provider account. Then register coverage districts and plans — the public site answers ZIP checks only from that registered base.
 
 For screenshots and tests only, `SEED_DEMO=1 npm start` loads clearly fictional sample data. It is never on by default.
 

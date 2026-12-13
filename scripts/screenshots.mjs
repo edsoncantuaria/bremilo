@@ -28,15 +28,15 @@ async function shot(name, width, setup) {
   if (width === 1440 || name === 'landing') await page.screenshot({ path: `docs/assets/${name}-${width}.png` });
   await page.close();
 }
-const site = async (page) => { await page.goto(`http://127.0.0.1:${port}/`); await page.getByPlaceholder(/Meu CEP/).fill('24230-010'); };
+const site = async (page) => { await page.goto(`http://127.0.0.1:${port}/`); await page.getByPlaceholder(/CEP, ex/).fill('24230-010'); };
 const plans = async (page) => { await page.goto(`http://127.0.0.1:${port}/#planos`); await page.waitForTimeout(400); await page.evaluate(() => document.getElementById('planos')?.scrollIntoView()); };
 async function login(page, email, password) {
   await page.goto(`http://127.0.0.1:${port}/`);
-  await page.getByRole('button', { name: 'Minha área' }).first().click();
-  await page.getByRole('heading', { name: 'Entro na minha conta' }).waitFor();
-  await page.getByLabel('Meu e-mail').fill(email);
-  await page.getByLabel('Minha senha').fill(password);
-  await page.getByRole('button', { name: 'Entro na minha conta' }).click();
+  await page.getByRole('button', { name: 'Área do assinante' }).first().click();
+  await page.getByRole('heading', { name: 'Entrar' }).waitFor();
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
   await page.waitForTimeout(800);
 }
 for (const width of [1440, 390]) {

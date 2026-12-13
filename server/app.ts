@@ -77,7 +77,7 @@ export function createApp(db: Db): Hono {
     if (name.length < 2 || providerName.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || password.length < 10) {
       return c.json({ error: 'Informe seu nome, o nome do provedor, um e-mail válido e senha com 10+ caracteres.' }, 400);
     }
-    if (userByEmail(db, email)) return c.json({ error: 'Este e-mail já tem conta. Eu entro com ele.' }, 409);
+    if (userByEmail(db, email)) return c.json({ error: 'Este e-mail já tem conta. Entrar com ele.' }, 409);
     let slug = slugify(providerName); let suffix = 2;
     while (db.prepare('SELECT id FROM providers WHERE slug=?').get(slug)) slug = `${slugify(providerName)}-${suffix++}`;
     const p = db.prepare('INSERT INTO providers(name,slug,email,whatsapp) VALUES(?,?,?,?)').run(providerName, slug, email, str(b.whatsapp));
@@ -106,7 +106,7 @@ export function createApp(db: Db): Hono {
     const b = await body(c); const email = str(b.email).toLowerCase();
     if (rateLimited(`forgot:${email}`, 5)) return c.json({ error: 'Muitas tentativas. Aguarde um minuto.' }, 429);
     const user = userByEmail(db, email);
-    if (!user) return c.json({ ok: true, message: 'Se este e-mail tiver conta, envio o link de recuperação.' });
+    if (!user) return c.json({ ok: true, message: 'Se este e-mail tiver conta, o link de recuperação será enviado.' });
     const token = randomBytes(32).toString('hex');
     db.prepare('INSERT INTO reset_tokens(token_hash,user_id,expires_at) VALUES(?,?,?)').run(hashToken(token), user.id, Date.now() + 3600_000);
     try { await sendResetEmail(email, token); } catch (error) {
@@ -119,7 +119,7 @@ export function createApp(db: Db): Hono {
     const b = await body(c); const password = str(b.password);
     if (password.length < 10) return c.json({ error: 'A nova senha precisa de 10+ caracteres.' }, 400);
     const row = db.prepare('SELECT user_id FROM reset_tokens WHERE token_hash=? AND expires_at>?').get(hashToken(str(b.token)), Date.now()) as { user_id: number } | undefined;
-    if (!row) return c.json({ error: 'Link inválido ou vencido. Eu peço um novo.' }, 400);
+    if (!row) return c.json({ error: 'Link inválido ou vencido. Solicitar um novo.' }, 400);
     db.prepare('UPDATE users SET pass_hash=? WHERE id=?').run(hashPassword(password), row.user_id);
     db.prepare('DELETE FROM reset_tokens WHERE user_id=?').run(row.user_id);
     db.prepare('DELETE FROM sessions WHERE user_id=?').run(row.user_id);

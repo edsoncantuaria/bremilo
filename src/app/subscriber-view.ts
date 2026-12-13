@@ -10,7 +10,7 @@ import type { Invoice } from '../../shared/types';
   template: `
   @if (api.sub(); as data) {
     @if (view === 'inicio') {
-      <section class="panel-head"><div><h1>Minha fibra</h1><p>{{ data.subscriber.address }} · {{ data.subscriber.district }}, {{ data.subscriber.city }}</p></div></section>
+      <section class="panel-head"><div><h1>Fibra</h1><p>{{ data.subscriber.address }} · {{ data.subscriber.district }}, {{ data.subscriber.city }}</p></div></section>
       @for (contract of data.contracts; track contract.id) {
         <section class="contract-band">
           <div><small>Contrato {{ contract.code }} · desde {{ contract.startedAt }}</small>
@@ -29,12 +29,12 @@ import type { Invoice } from '../../shared/types';
       } @else { <p class="empty ok">Estou em dia. Nenhuma fatura aberta.</p> }
       <section class="quick-grid">
         <div><h2>Próxima visita</h2><p>{{ nextVisit() || 'Nenhuma visita agendada.' }}</p></div>
-        <div><h2>Última medição</h2><p>{{ lastSpeed() || 'Ainda não medi minha velocidade.' }}</p></div>
+        <div><h2>Última medição</h2><p>{{ lastSpeed() || 'Sem medição ainda.' }}</p></div>
         <div><h2>Chamados abertos</h2><p>{{ openTickets() }}</p></div>
       </section>
     }
     @if (view === 'faturas') {
-      <section class="panel-head"><div><h1>Minhas faturas</h1><p>Baixo a 2ª via, pago tudo ou uma parte e parcelo de 1 a 12 vezes.</p></div></section>
+      <section class="panel-head"><div><h1>Faturas</h1><p>2ª via, pagamento total ou parcial e parcelamento de 1 a 12 vezes.</p></div></section>
       <div class="table-wrap"><table>
         <thead><tr><th>Fatura</th><th>Referência</th><th>Vencimento</th><th>Valor</th><th>Saldo</th><th>Estado</th><th></th></tr></thead>
         <tbody>@for (invoice of data.invoices; track invoice.id) {
@@ -61,14 +61,14 @@ import type { Invoice } from '../../shared/types';
           <h2>Pago a fatura {{ invoice.code }}</h2>
           <p class="muted">Saldo de {{ money(invoice.amountCents - invoice.paidCents) }}. Posso pagar uma parte agora e o resto depois.
             <z-info text="O pagamento é criado no provedor configurado pelo seu provedor de internet. A confirmação chega por webhook assinado."></z-info></p>
-          <label>Valor que pago agora R$<input name="amount" type="number" min="0.01" step="0.01" required [(ngModel)]="payForm.amount"></label>
+          <label>Valor do pagamento agora R$<input name="amount" type="number" min="0.01" step="0.01" required [(ngModel)]="payForm.amount"></label>
           <label>Meio<z-select [options]="methodOptions" [value]="payForm.method" (valueChange)="payForm.method = $event"></z-select></label>
           <label>Parcelas<z-select [options]="installmentOptions" [value]="payForm.installments" (valueChange)="payForm.installments = $event"></z-select></label>
           <div class="row"><button type="submit" class="btn primary" [disabled]="api.busy()">Continuo para pagar</button>
           <button type="button" class="btn ghost" (click)="paying.set(null)">Cancelo</button></div>
         </form>
       }
-      <h2 class="subhead">Meu histórico de pagamentos</h2>
+      <h2 class="subhead">Histórico de pagamentos</h2>
       <div class="table-wrap"><table>
         <thead><tr><th>Quando</th><th>Valor</th><th>Meio</th><th>Parcelas</th><th>Estado</th></tr></thead>
         <tbody>@for (payment of data.payments; track payment.id) {
@@ -87,7 +87,7 @@ import type { Invoice } from '../../shared/types';
         <label class="wide">O que está acontecendo<textarea name="description" rows="3" required [(ngModel)]="ticket.description"></textarea></label>
         <div><span class="field-label">Foto do problema</span>
           <z-upload [value]="ticket.photo" emptyLabel="Sem foto ainda" (valueChange)="ticket.photo = $event"></z-upload></div>
-        <div class="row"><button type="submit" class="btn primary">Envio o chamado</button></div>
+        <div class="row"><button type="submit" class="btn primary">Enviar chamado</button></div>
       </form>
       <div class="ticket-list">
         @for (item of data.tickets; track item.id) {
@@ -111,14 +111,14 @@ import type { Invoice } from '../../shared/types';
       </table></div>
     }
     @if (view === 'velocidade') {
-      <section class="panel-head"><div><h1>Minha velocidade</h1><p>Meço agora, neste navegador, contra o servidor do provedor. Sem número inventado.</p></div></section>
+      <section class="panel-head"><div><h1>Velocidade</h1><p>Medição neste navegador, contra o servidor do provedor. Sem número inventado.</p></div></section>
       <section class="speed-panel">
         <div class="speed-now"><strong class="tabular">{{ measuring() ? '…' : (lastResult()?.down ?? '—') }}</strong><span>Mbps download</span></div>
         <div class="speed-now"><strong class="tabular">{{ measuring() ? '…' : (lastResult()?.up ?? '—') }}</strong><span>Mbps upload</span></div>
         <div class="speed-now"><strong class="tabular">{{ measuring() ? '…' : (lastResult()?.ping ?? '—') }}</strong><span>ms de ping</span></div>
-        <button type="button" class="btn primary big" [disabled]="measuring()" (click)="measure()">{{ measuring() ? 'Medindo…' : 'Meço minha velocidade' }}</button>
+        <button type="button" class="btn primary big" [disabled]="measuring()" (click)="measure()">{{ measuring() ? 'Medindo…' : 'Medir velocidade' }}</button>
       </section>
-      <h2 class="subhead">Minhas medições</h2>
+      <h2 class="subhead">Medições</h2>
       <div class="table-wrap"><table>
         <thead><tr><th>Quando</th><th>Download</th><th>Upload</th><th>Ping</th></tr></thead>
         <tbody>@for (item of data.speedtests; track item.id) {
@@ -128,7 +128,7 @@ import type { Invoice } from '../../shared/types';
       </table></div>
       <form class="form-panel" (ngSubmit)="changePlan()">
         <h2>Troco de plano</h2>
-        <label>Plano que quero<z-select [options]="planOptions()" [value]="newPlanId" (valueChange)="newPlanId = $event"></z-select></label>
+        <label>Plano desejado<z-select [options]="planOptions()" [value]="newPlanId" (valueChange)="newPlanId = $event"></z-select></label>
         <div class="row"><button type="submit" class="btn primary">Peço a troca</button></div>
       </form>
     }
@@ -209,7 +209,7 @@ export class SubscriberView {
     } finally { this.measuring.set(false); }
   }
   async changePlan(): Promise<void> {
-    if (!this.newPlanId) { this.api.notify('Escolho o plano que quero primeiro.'); return; }
+    if (!this.newPlanId) { this.api.notify('Selecionar o plano primeiro.'); return; }
     const result = await this.api.run(() => this.api.post('/api/subscriber/plan-change', { planId: Number(this.newPlanId) }));
     if (result) { this.api.notify(String(result['message'] || '')); await this.api.loadSubscriber(); }
   }

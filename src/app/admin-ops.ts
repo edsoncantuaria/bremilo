@@ -85,7 +85,7 @@ import { ZMenu, ZSelect, ZUpload, type Option } from './widgets';
       </div>
     }
     @if (view === 'provedor') {
-      <section class="panel-head"><div><h1>Meu provedor</h1><p>Dados que aparecem no site, na campanha e no rodapé.</p></div></section>
+      <section class="panel-head"><div><h1>Provedor</h1><p>Dados que aparecem no site, na campanha e no rodapé.</p></div></section>
       <form class="form-panel" (ngSubmit)="saveProvider()">
         <label>Nome comercial<input name="name" required [(ngModel)]="provider.name"></label>
         <label>Razão social<input name="legalName" [(ngModel)]="provider.legalName"></label>
