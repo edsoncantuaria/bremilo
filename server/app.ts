@@ -113,7 +113,7 @@ export function createApp(db: Db): Hono {
       db.prepare('DELETE FROM reset_tokens WHERE token_hash=?').run(hashToken(token));
       return c.json({ error: error instanceof Error ? error.message : 'Falha ao enviar e-mail.' }, 503);
     }
-    return c.json({ ok: true, message: 'Enviei o link de recuperação para o seu e-mail.' });
+    return c.json({ ok: true, message: 'Link de recuperação enviado para o seu e-mail.' });
   });
   app.post('/api/auth/reset', async (c) => {
     const b = await body(c); const password = str(b.password);
