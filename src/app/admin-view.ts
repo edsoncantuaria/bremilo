@@ -14,10 +14,10 @@ import type { CoverageArea, Lead, Plan } from '../../shared/types';
         <button type="button" class="btn primary" (click)="newPlan()">Cadastro um plano</button></section>
       <div class="map-panel">
         <svg viewBox="0 0 900 300" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa de cobertura do provedor">
-          <rect width="900" height="300" fill="#063f33"/>
+          <rect width="900" height="300" fill="#f7f8fa"/>
           @for (line of fiberLines; track line) { <path [attr.d]="line" class="fiber-line"/> }
           @for (node of nodes(); track node.label) {
-            <g class="fiber-node"><circle [attr.cx]="node.x" [attr.cy]="node.y" r="7"/><circle [attr.cx]="node.x" [attr.cy]="node.y" r="16" class="node-ring"/>
+            <g class="fiber-node"><circle [attr.cx]="node.x" [attr.cy]="node.y" r="4"/><circle [attr.cx]="node.x" [attr.cy]="node.y" r="9" class="node-ring"/>
             <text [attr.x]="node.x > 700 ? node.x - 20 : node.x + 20" [attr.y]="node.y + 4" [attr.text-anchor]="node.x > 700 ? 'end' : 'start'">{{ node.label }}</text></g>
           }
         </svg>
@@ -71,7 +71,7 @@ import type { CoverageArea, Lead, Plan } from '../../shared/types';
         <tbody>@for (area of data.coverage; track area.id) {
           <tr><td><span class="node-dot"></span><strong>{{ area.district }}</strong></td><td>{{ area.city }}</td>
           <td class="tabular">{{ cepMask(area.cepStart) }} – {{ cepMask(area.cepEnd) }}</td>
-          <td><em class="tag" [class.off]="!area.active">{{ area.active ? '✓ atendido' : '○ pausado' }}</em></td>
+          <td><em class="tag" [class.off]="!area.active">{{ area.active ? 'atendido' : 'pausado' }}</em></td>
           <td class="row end"><button type="button" class="btn ghost small" (click)="editArea(area)">Edito</button>
           <button type="button" class="btn ghost small" (click)="confirmArea.set(area)">Removo</button></td></tr>
         } @empty { <tr><td colspan="5" class="empty">Nenhum bairro cadastrado. Sem base, o site não promete cobertura.</td></tr> }</tbody>

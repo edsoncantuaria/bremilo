@@ -38,7 +38,7 @@ import type { Plan } from '../../shared/types';
         </form>
         @if (coverageResult()) {
           <p class="coverage-result" [class.ok]="coverageResult()!.covered" role="status">
-            {{ coverageResult()!.covered ? '✓ ' + t('covered') + ' ' + coverageResult()!.area : '○ ' + t('notCovered') }}
+            {{ coverageResult()!.covered ? t('covered') + ' ' + coverageResult()!.area : t('notCovered') }}
           </p>
         }
         <div class="speed-ruler" aria-hidden="true">
@@ -49,11 +49,11 @@ import type { Plan } from '../../shared/types';
       </div>
       <div class="coverage-map" role="img" aria-label="Mapa de cobertura com nós de fibra ligados por linhas">
         <svg viewBox="0 0 640 460" preserveAspectRatio="xMidYMid meet">
-          <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(234,247,239,.09)"/></pattern></defs>
+          <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#e3e6ea"/></pattern></defs>
           <rect width="640" height="460" fill="url(#grid)"/>
           @for (line of fiberLines; track line) { <path [attr.d]="line" class="fiber-line"/> }
           @for (node of nodes(); track node.label) {
-            <g class="fiber-node"><circle [attr.cx]="node.x" [attr.cy]="node.y" r="7"/><circle [attr.cx]="node.x" [attr.cy]="node.y" r="16" class="node-ring"/>
+            <g class="fiber-node"><circle [attr.cx]="node.x" [attr.cy]="node.y" r="4"/><circle [attr.cx]="node.x" [attr.cy]="node.y" r="9" class="node-ring"/>
             <text [attr.x]="node.x > 480 ? node.x - 20 : node.x + 20" [attr.y]="node.y + 4" [attr.text-anchor]="node.x > 480 ? 'end' : 'start'">{{ node.label }}</text></g>
           }
         </svg>

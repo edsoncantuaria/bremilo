@@ -30,6 +30,11 @@ interface NavItem { id: string; label: string; }
             <span class="who">{{ api.user()?.name }} · {{ api.user()?.role === 'admin' ? 'provedor' : 'assinante' }}</span>
             <button type="button" class="btn ghost small" (click)="logout()">Sair</button>
           </div>
+        <nav class="coverage-strip app-strip" aria-label="Navegação do sistema">
+          @for (item of navItems(); track item.id) {
+            <button type="button" [class.on]="view() === item.id" (click)="view.set(item.id)">{{ item.label }}</button>
+          }
+        </nav>
         </header>
         <main class="app-main">
           @if (api.user()?.role === 'admin') {
@@ -39,11 +44,6 @@ interface NavItem { id: string; label: string; }
             <z-subscriber [view]="view()"></z-subscriber>
           }
         </main>
-        <nav class="coverage-strip app-strip" aria-label="Navegação do sistema">
-          @for (item of navItems(); track item.id) {
-            <button type="button" [class.on]="view() === item.id" (click)="view.set(item.id)">{{ item.label }}</button>
-          }
-        </nav>
       </div>
     }
     @if (api.toast()) { <div class="toast" role="status">{{ api.toast() }}</div> }

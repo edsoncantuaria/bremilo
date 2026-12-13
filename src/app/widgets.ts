@@ -31,7 +31,7 @@ export class ZSelect {
   selector: 'z-info', standalone: true,
   template: `
     <span class="zinfo">
-      <button type="button" aria-label="Explicação" [attr.aria-expanded]="open()" (click)="open.set(!open())">ⓘ</button>
+      <button type="button" aria-label="Explicação" [attr.aria-expanded]="open()" (click)="open.set(!open())">i</button>
       @if (open()) { <span class="zinfo-pop" role="note">{{ text }}</span> }
     </span>`,
 })

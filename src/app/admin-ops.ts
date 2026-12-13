@@ -56,7 +56,7 @@ import { ZSelect, ZUpload, type Option } from './widgets';
           <tr><td><strong>{{ invoice.code }}</strong></td><td>{{ subscriberName(invoice.subscriberId) }}</td>
           <td>{{ invoice.reference }}</td><td class="tabular">{{ invoice.dueDate }}</td>
           <td class="tabular">{{ money(invoice.amountCents) }}</td><td class="tabular">{{ money(invoice.paidCents) }}</td>
-          <td><em class="tag" [class.bad]="invoice.status === 'vencida'" [class.ok]="invoice.status === 'paga'">{{ statusIcon(invoice.status) }} {{ invoice.status }}</em></td></tr>
+          <td><em class="tag" [class.bad]="invoice.status === 'vencida'" [class.ok]="invoice.status === 'paga'">{{ invoice.status }}</em></td></tr>
         } @empty { <tr><td colspan="7" class="empty">Nenhuma fatura gerada.</td></tr> }</tbody>
       </table></div>
     }
@@ -129,7 +129,6 @@ export class AdminOps {
   contractOf(subscriberId: number) { return this.api.admin()?.contracts.find((c) => c.subscriberId === subscriberId); }
   subscriberName(id: number): string { return this.api.admin()?.subscribers.find((s) => s.id === id)?.name ?? '—'; }
   leadName(id: number | null): string { return this.api.admin()?.leads.find((l) => l.id === id)?.name ?? '—'; }
-  statusIcon(status: string): string { return status === 'paga' ? '✓' : status === 'vencida' ? '!' : '○'; }
   isToday(date: string): boolean { return date === new Date().toISOString().slice(0, 10); }
   planOptions(): Option[] { return (this.api.admin()?.plans ?? []).filter((p) => p.active).map((p) => ({ value: String(p.id), label: `${p.name} · ${money(p.priceCents)}/mês` })); }
   newSubscriber(): void { this.sub = { id: 0, name: '', email: '', document: '', phone: '', address: '', cep: '', city: '', district: '', photo: '', planId: '', dueDay: 10, password: '' }; this.subForm.set(true); }

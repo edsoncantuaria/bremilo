@@ -26,7 +26,7 @@ import type { Invoice } from '../../shared/types';
           <p>Vence em {{ invoice.dueDate }} · saldo <strong class="tabular">{{ money(invoice.amountCents - invoice.paidCents) }}</strong></p></div>
           <button type="button" class="btn primary" (click)="startPay(invoice)">Pago agora</button>
         </section>
-      } @else { <p class="empty ok">✓ Estou em dia. Nenhuma fatura aberta.</p> }
+      } @else { <p class="empty ok">Estou em dia. Nenhuma fatura aberta.</p> }
       <section class="quick-grid">
         <div><h2>Próxima visita</h2><p>{{ nextVisit() || 'Nenhuma visita agendada.' }}</p></div>
         <div><h2>Última medição</h2><p>{{ lastSpeed() || 'Ainda não medi minha velocidade.' }}</p></div>
@@ -40,7 +40,7 @@ import type { Invoice } from '../../shared/types';
         <tbody>@for (invoice of data.invoices; track invoice.id) {
           <tr><td><strong>{{ invoice.code }}</strong></td><td>{{ invoice.reference }}</td><td class="tabular">{{ invoice.dueDate }}</td>
           <td class="tabular">{{ money(invoice.amountCents) }}</td><td class="tabular">{{ money(invoice.amountCents - invoice.paidCents) }}</td>
-          <td><em class="tag" [class.bad]="invoice.status === 'vencida'" [class.ok]="invoice.status === 'paga'">{{ icon(invoice.status) }} {{ invoice.status }}</em></td>
+          <td><em class="tag" [class.bad]="invoice.status === 'vencida'" [class.ok]="invoice.status === 'paga'">{{ invoice.status }}</em></td>
           <td class="row end"><button type="button" class="btn ghost small" (click)="secondCopy.set(invoice)">2ª via</button>
           @if (invoice.amountCents > invoice.paidCents) { <button type="button" class="btn primary small" (click)="startPay(invoice)">Pago</button> }</td></tr>
         } @empty { <tr><td colspan="7" class="empty">Nenhuma fatura ainda.</td></tr> }</tbody>
@@ -150,7 +150,6 @@ export class SubscriberView {
   installmentOptions: Option[] = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}x` }));
   categoryOptions: Option[] = ['sinal', 'lentidão', 'equipamento', 'cobrança', 'outro'].map((s) => ({ value: s, label: s }));
   windowOptions: Option[] = [{ value: 'manhã', label: 'manhã' }, { value: 'tarde', label: 'tarde' }];
-  icon(status: string): string { return status === 'paga' ? '✓' : status === 'vencida' ? '!' : '○'; }
   openInvoice(): Invoice | undefined { return this.api.sub()?.invoices.find((i) => i.amountCents > i.paidCents); }
   planSpeed(planId: number): number { return this.api.sub()?.plans.find((p) => p.id === planId)?.downMbps ?? 0; }
   ruler(planId: number): number { const max = Math.max(1, ...(this.api.sub()?.plans ?? []).map((p) => p.downMbps)); return Math.max(6, (this.planSpeed(planId) / max) * 100); }
