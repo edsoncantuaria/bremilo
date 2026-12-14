@@ -2,11 +2,11 @@ import { Component, EventEmitter, Input, Output, inject, signal } from '@angular
 import { FormsModule } from '@angular/forms';
 import { Api } from './api';
 import { dict, money, cepMask, type Lang } from './i18n';
-import { ZCalendar, ZInfo, ZLanguagePicker, ZSelect, type Option } from './widgets';
+import { ZCalendar, ZInfo, ZLanguagePicker, ZSelect, ZStateIcon, type Option } from './widgets';
 import type { Plan } from '../../shared/types';
 
 @Component({
-  selector: 'z-landing', standalone: true, imports: [FormsModule, ZCalendar, ZInfo, ZLanguagePicker, ZSelect],
+  selector: 'z-landing', standalone: true, imports: [FormsModule, ZCalendar, ZInfo, ZLanguagePicker, ZSelect, ZStateIcon],
   template: `
   <div class="landing">
     <header class="land-top">
@@ -124,7 +124,7 @@ import type { Plan } from '../../shared/types';
       <div class="band-head"><h2>{{ t('faq') }}</h2></div>
       <div class="faq-list">
         @for (item of faqItems(); track item.q) {
-          <div class="faq-item"><button type="button" [attr.aria-expanded]="openFaq() === item.q" (click)="openFaq.set(openFaq() === item.q ? '' : item.q)">{{ item.q }}<span aria-hidden="true">{{ openFaq() === item.q ? '−' : '+' }}</span></button>
+          <div class="faq-item"><button type="button" [attr.aria-expanded]="openFaq() === item.q" (click)="openFaq.set(openFaq() === item.q ? '' : item.q)">{{ item.q }}<z-state-icon variant="plus" [open]="openFaq() === item.q"></z-state-icon></button>
           @if (openFaq() === item.q) { <p>{{ item.a }}</p> }</div>
         }
       </div>

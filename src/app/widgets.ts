@@ -1,13 +1,60 @@
-import { Component, EventEmitter, HostListener, Input, Output, signal } from '@angular/core';
+import {
+  AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input,
+  OnChanges, OnDestroy, Output, ViewChild, signal,
+} from '@angular/core';
+import { createMorph, type Morph } from 'morphicons/dom';
+
+/** Ícone de estado (chevron fechado/aberto, +/− do FAQ) com morph de mola; respeita o reduced-motion do sistema. */
+@Component({
+  selector: 'z-state-icon', standalone: true,
+  template: `
+    <svg [attr.width]="variant === 'plus' ? 16 : 14" [attr.height]="variant === 'plus' ? 16 : 14"
+      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path #path [attr.d]="closedPath()" />
+    </svg>`,
+  styles: [':host { display: inline-flex; flex: none; } svg { display: block; }'],
+})
+export class ZStateIcon implements AfterViewInit, OnChanges, OnDestroy {
+  @Input() open = false;
+  @Input() variant: 'chevron' | 'plus' = 'chevron';
+  @ViewChild('path') pathRef?: ElementRef<SVGPathElement>;
+  private morph?: Morph;
+
+  closedPath(): string {
+    return this.variant === 'plus' ? 'M12 5v14M5 12h14' : 'M6 9l6 6 6-6';
+  }
+  private openPath(): string {
+    return this.variant === 'plus' ? 'M5 12h14' : 'M6 15l6-6 6 6';
+  }
+
+  ngAfterViewInit(): void {
+    if (this.pathRef) {
+      this.morph = createMorph(
+        this.pathRef.nativeElement,
+        this.open ? this.openPath() : this.closedPath(),
+        { reducedMotion: 'user', strokeWidth: 2 },
+      );
+    }
+  }
+
+  ngOnChanges(): void {
+    this.morph?.morphTo(this.open ? this.openPath() : this.closedPath());
+  }
+
+  ngOnDestroy(): void {
+    this.morph?.destroy();
+  }
+}
 
 export interface Option { value: string; label: string; }
 
 @Component({
-  selector: 'z-select', standalone: true,
+  selector: 'z-select', standalone: true, imports: [ZStateIcon],
   template: `
     <div class="zsel">
       <button type="button" class="zsel-btn" [attr.aria-expanded]="open()" (click)="open.set(!open())">
-        <span>{{ label() }}</span><span aria-hidden="true">▾</span>
+        <span>{{ label() }}</span><span aria-hidden="true"><z-state-icon [open]="open()"></z-state-icon></span>
       </button>
       @if (open()) {
         <div class="zsel-menu" role="listbox">
@@ -37,14 +84,14 @@ export const LANGUAGE_OPTIONS: LanguageOption[] = [
 ];
 
 @Component({
-  selector: 'z-language-picker', standalone: true,
+  selector: 'z-language-picker', standalone: true, imports: [ZStateIcon],
   template: `
     <div class="lang-picker">
       <button type="button" class="lang-btn" aria-haspopup="listbox" [attr.aria-expanded]="open()"
         [attr.aria-label]="label() + ': ' + current().name" (click)="open.set(!open())">
         <img class="lang-flag" [src]="current().flag" alt="" width="20" height="15">
         <span class="lang-code">{{ current().code }}</span>
-        <span aria-hidden="true">▾</span>
+        <z-state-icon [open]="open()"></z-state-icon>
       </button>
       @if (open()) {
         <ul class="lang-list" role="listbox" [attr.aria-label]="label()">
