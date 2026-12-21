@@ -1,66 +1,37 @@
-# Zelink
+# Bremilo
 
-Site, coverage map, plans, subscriber area and back office for a regional fiber ISP — in one product. Coverage check by ZIP code, subscription with an installation date, bill payment (in full or in part, 1–12 installments), support tickets with photos, technical visits and real speed measurement in the browser. The provider registers districts and ZIP ranges, plans with equipment photos, subscribers, contracts and invoices, and follows leads, tickets, installations and real metrics with CSV export.
+Network hub and operations for regional fiber ISPs.
 
-![Zelink landing as a full-screen petrol coverage map with lime fiber nodes](docs/assets/landing-1440.png)
-![Plans on the speed ruler](docs/assets/planos-1440.png)
-The provider home opens with the petrol-and-lime fiber coverage map visible by default (collapsible), clickable exception badges, dense plan and lead lists with detail and form drawers, and actions in menus.
+## What it does
+- **Public site**: ZIP/CEP coverage check (real district/range base), speed-ruler plans, installation request with date/window, and out-of-coverage lead capture.
+- **Provider**: day operations (installs/visits), network ranges (CEP demand outside coverage), plans (equipment photo, featured, active/inactive), subscribers/contracts, billing (invoices, partial/full payments 1–12x, cancellation preserving paid amount), support (tickets with photo, replies, technical visits), reports/CSV export/JSON backup, account.
+- **Subscriber**: plan/contract, invoices with balance and second copy, partial/full payment, tickets with photo, visit scheduling, real speed test (download/upload/ping), plan change request.
 
-![Provider map and plans](docs/assets/admin-mapa-1440.png)
-![Subscriber invoices](docs/assets/assinante-1440.png)
+## Honest limits
+- Real payment depends on env (`Mercado Pago`, `Stripe`, generic `Pix`, or manual). Without config, checkout fails visibly and honestly; manual partial/full records remain available.
+- Payment webhooks are signed/idempotent on the server; no automatic confirmation without a configured provider.
+- Password recovery email requires SMTP; without env the API returns a clear error.
+- No invented geographic map: coverage is tabular by district/CEP range.
 
-Português: [README.pt-BR.md](README.pt-BR.md) · Español: [README.es.md](README.es.md)
-
-## Stack
-
-- Angular 20 + TypeScript (zoneless, standalone components, own widgets — no native browser UI)
-- Hono on Node 24 with `node:sqlite` (migrations in code, WAL)
-- Mulish variable font, self-hosted
-- Vitest unit/integration tests, Playwright end-to-end (390/768/1366/1440)
-
-## Run
-
+## Run locally
 ```bash
 npm ci
-npm run build
-npm start          # http://localhost:8787
+cp .env.example .env
+npm run dev
+# server: npm run build && PORT=8787 npx tsx server/index.ts
 ```
 
-First use: open the site, choose "Área do assinante" and register the provider account. Then register coverage districts and plans — the public site answers ZIP checks only from that registered base.
+## Env / production
+See `.env.example`. Key vars: `PORT`, `DATABASE_PATH`, `SEED_DEMO` (demo only), `AUTH_COOKIE_SECURE`, `APP_BASE_URL`, SMTP (`SMTP_*`), payment (`PAYMENT_PROVIDER`, `MERCADOPAGO_*`, `STRIPE_*`, `PIX_*`).
+Production: `SEED_DEMO=0`, `AUTH_COOKIE_SECURE=1` behind HTTPS, configure SMTP and payment/webhook or keep manual operation. Backup: `GET /api/admin/backup.json` (authenticated admin).
 
-For screenshots and tests only, `SEED_DEMO=1 npm start` loads clearly fictional sample data. It is never on by default.
-
-## Configuration (environment)
-
-Copy `.env.example` values into your environment:
-
-| Variable | Purpose |
-|---|---|
-| `PORT`, `DATABASE_PATH`, `APP_URL`, `COOKIE_SECURE` | server, SQLite file, public URL, secure cookie |
-| `SMTP_HOST/PORT/SECURE/USER/PASS/FROM` | password recovery email (real SMTP; without it, recovery fails visibly) |
-| `PAYMENT_PROVIDER` | `mercadopago`, `stripe` or `pix` |
-| `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` | Mercado Pago checkout + signed webhook |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe Checkout + signed webhook |
-| `PIX_PROVIDER_URL`, `PIX_PROVIDER_KEY`, `PIX_WEBHOOK_SECRET` | generic Pix provider API + HMAC webhook |
-
-Webhooks: `POST /api/webhooks/mercadopago`, `/api/webhooks/stripe`, `/api/webhooks/pix` — all signature-verified before any invoice is settled. Partial payments keep the remaining balance open.
-
-## Develop and verify
-
+## Validation
 ```bash
-npm run check      # typecheck (server + Angular templates) and lint
-npm test           # Vitest
-npm run build      # Angular production build
-npm run test:e2e   # Playwright flows + overflow checks
-npm run screenshots
+npm run check
+npm test
+npm run build
+npm run test:e2e
 ```
 
-Everything runs from a clean clone with `npm ci`, no secrets and no external network: tests use doubles for payment and mail.
-
-## Deploy
-
-Build, set the environment variables above, run `npm start` behind your reverse proxy (HTTPS), and point the payment provider webhook to `/api/webhooks/<provider>`. Back up the SQLite file at `DATABASE_PATH`.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+## Photo credit
+Hero: Wikimedia Commons — “Easton Utilities Fiber Optic Cable Work Demonstration (20230920-USDA-RD-CDP-4778).jpg”, USDA Rural Development (USDAgov), public domain. File: `public/images/hero-fiber.jpg`.

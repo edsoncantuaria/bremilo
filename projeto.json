@@ -1,30 +1,33 @@
 {
-  "nome": "Zelink",
-  "slug": "zelink",
-  "descricao": "Provedor regional de fibra: mapa de cobertura por CEP, planos na régua de velocidade, área do assinante com fatura, chamado, visita e teste de velocidade real",
+  "nome": "Bremilo",
+  "slug": "bremilo",
+  "nome_anterior": "Zelink",
+  "descricao": "Central de rede e gestão para provedor regional de fibra: cobertura tabular por bairro e CEP, planos na régua de velocidade, área do assinante com fatura parcial/total 1–12x, chamado com foto, visita técnica e teste de velocidade real",
+  "fingerprint": {
+    "layout_composicao": "Landing editorial assimétrica de central de rede (manchete + consulta de CEP real à esquerda, foto real de clivagem/fusão de fibra em moldura reta à direita, prova interativa da regra real abaixo); app em mesa de operação em faixas (faixa da rede tabular por bairro/CEP + faixa do dia em trilho de horário de instalações e visitas + detalhe/formulário em drawer sob demanda), sem KPI cards permanentes e sem mapa SVG inventado",
+    "tipografia": "Plus Jakarta Sans 400/500/600 (títulos e interface, peso máximo 600) + IBM Plex Mono 400/500 (tabular para velocidade Mbps, CEP, valores, códigos e datas), embutidos via @fontsource sem CDN",
+    "cor_campo": "Sidebar índigo-tinta profundo #1E2145 restrita à navegação, campo de trabalho cinza-violeta frio #ECECF1, superfície #FBFBFD, tinta #1B1D2E, acento ciano-sinal contido #0B7285 (ação primária, foco, link, online) com texto branco; verde só pago/online, âmbar pendente/instalação, vermelho vencido/erro, sempre ícone+rótulo",
+    "forma": "Linhas retas de mesa de operação, régua proporcional de velocidade Mbps, trilho de horário de instalações, controles 100% próprios sem UI nativa, raio máximo 6px sem sombra decorativa; selo quadrado #1E2145 com ícone Router (lucide-static) em ciano-sinal #0B7285",
+    "navegacao": "Sidebar índigo-tinta colapsável para coluna só-ícones (64px, tooltip próprio, aria-label, estado persistido) sem numeração/contador em menu ou abas; barra inferior fixa no celular 390px; área do assinante com navegação enxuta sem numeração",
+    "movimento": "Régua proporcional de velocidade e indicador de sinal ciano assentam ao consultar CEP ou alternar plano na prova interativa, e drawer desliza da borda direita (só transform/opacity; estático em prefers-reduced-motion)"
+  },
   "paleta": [
-    "#063F33 campo-verde-petroleo",
-    "#042A22 campo-profundo",
-    "#B7E26B lima-acao-e-nos",
-    "#EAF7EF tinta-clara-sobre-campo",
-    "#E9EBE7 app-fundo",
-    "#F8F9F6 superficie",
-    "#DFE4DF borda",
-    "#17211C tinta",
-    "#55635B tinta-secundaria"
+    "#1E2145 sidebar-indigo-tinta",
+    "#ECECF1 campo-cinza-violeta",
+    "#FBFBFD superficie",
+    "#1B1D2E tinta",
+    "#54586E tinta-secundaria",
+    "#0B7285 ciano-sinal-acao",
+    "#15803D semantica-pago-online",
+    "#B45309 semantica-pendente",
+    "#B91C1C semantica-vencido-erro"
   ],
-  "fontes": ["Mulish Variable"],
-  "forma": "landing como mapa de cobertura em tela cheia sobre campo verde-petróleo: fibra tracejada com pulso percorrendo os nós lime dos bairros, consulta de CEP como estação do mapa (nó + trecho tracejado) e planos como estações numa linha de fibra com régua de velocidade proporcional ao download; raio 7 sem pílula",
-  "navegacao": "faixa de cobertura fixa no pé em campo profundo com indicador lime, que vira barra inferior no celular; no app logado o selo é o cabeçalho verde-petróleo com marca translúcida e nó lime na aba ativa, miolo neutro denso mantido",
-  "anti_padrao": [
-    "hero 2 colunas com screenshot",
-    "grade de cards iguais",
-    "inbox 3 colunas",
-    "lista+detalhe permanente como hero",
-    "kanban genérico",
-    "campo branco dominante com filete colorido",
-    "pílulas (raio 999px)"
-  ],
-  "campo": "verde-petróleo (#063F33/#042A22) ocupando a landing inteira com o mapa como fundo estrutural em largura total; app logado neutro denso (#E9EBE7/#F8F9F6) com lima contido em ação, foco e nós",
-  "layout": "Angular 20 + Hono; landing = mapa de cobertura em tela cheia (campo #063F33, fibra tracejada pulsando entre nós lime, CEP como estação, planos como estações na linha com régua scaleX, faixa de navegação fixa no pé), app logado com cabeçalho verde-petróleo e conteúdo neutro (#E9EBE7/#F8F9F6), fonte Mulish Variable self-hosted"
+  "fontes": ["Plus Jakarta Sans", "IBM Plex Mono"],
+  "icone_produto": "Router (lucide-static)",
+  "foto_hero": {
+    "arquivo": "public/images/hero-fiber.jpg",
+    "fonte": "Wikimedia Commons — File:Easton Utilities Fiber Optic Cable Work Demonstration (20230920-USDA-RD-CDP-4778).jpg",
+    "autor": "USDA Rural Development (USDAgov)",
+    "licenca": "Public Domain (US Federal Government work)"
+  }
 }

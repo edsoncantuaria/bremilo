@@ -2,7 +2,11 @@ import { Hono } from 'hono';
 import { randomBytes } from 'node:crypto';
 import type { Db } from './db.js';
 import { audit } from './db.js';
-import { createSession, destroySession, hashPassword, hashToken, rateLimited, sessionCookie, sessionUser, slugify, userByEmail, validImage, verifyPassword } from './auth.js';
+import {
+  clearSessionCookie, createSession, destroySession, hashPassword, hashToken,
+  rateLimited, SESSION_COOKIE_NAME, sessionCookie, sessionUser, slugify, userByEmail,
+  validImage, verifyPassword,
+} from './auth.js';
 import { mapCoverage, mapPlan, mapProvider, type Row } from './mappers.js';
 import { sendResetEmail } from './mail.js';
 import { registerAdmin } from './admin.js';
@@ -20,10 +24,11 @@ export function coverageFor(db: Db, providerId: number, cep: string): Row | unde
   const digits = cepDigits(cep);
   return db.prepare('SELECT * FROM coverage_areas WHERE provider_id=? AND active=1 AND cep_start<=? AND cep_end>=? ORDER BY id LIMIT 1').get(providerId, digits, digits) as Row | undefined;
 }
+const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 export function createApp(db: Db): Hono {
   const app = new Hono();
-  app.get('/health', (c) => c.json({ ok: true, service: 'zelink' }));
+  app.get('/health', (c) => c.json({ ok: true, service: 'bremilo' }));
   app.get('/api/public', (c) => {
     const provider = currentProvider(db, c.req.query('p') || undefined);
     if (!provider) return c.json({ provider: null, plans: [], coverage: [] });
@@ -36,10 +41,10 @@ export function createApp(db: Db): Hono {
     const b = await body(c);
     const provider = currentProvider(db, str(b.slug) || undefined);
     if (!provider) return c.json({ error: 'Nenhum provedor cadastrado ainda.' }, 404);
-    const cep = cepDigits(str(b.cep));
-    if (cep.length !== 8 || cep === '00000000') return c.json({ error: 'Informe um CEP válido com 8 dígitos.' }, 400);
-    const area = coverageFor(db, Number(provider.id), cep);
-    return c.json({ covered: !!area, cep, area: area ? mapCoverage(area) : null });
+    const rawDigits = str(b.cep).replace(/\D/g, '');
+    if (rawDigits.length !== 8 || rawDigits === '00000000') return c.json({ error: 'Informe um CEP válido com 8 dígitos.' }, 400);
+    const area = coverageFor(db, Number(provider.id), rawDigits);
+    return c.json({ covered: !!area, cep: rawDigits, area: area ? mapCoverage(area) : null });
   });
   app.post('/api/leads', async (c) => {
     if (rateLimited(`lead:${c.req.header('x-forwarded-for') || 'local'}`, 20)) return c.json({ error: 'Muitas tentativas. Aguarde um minuto.' }, 429);
@@ -47,18 +52,26 @@ export function createApp(db: Db): Hono {
     const provider = currentProvider(db, str(b.slug) || undefined);
     if (!provider) return c.json({ error: 'Nenhum provedor cadastrado ainda.' }, 404);
     const name = str(b.name); const email = str(b.email).toLowerCase(); const phone = str(b.phone);
-    const cep = cepDigits(str(b.cep)); const address = str(b.address);
+    const rawCep = str(b.cep).replace(/\D/g, '');
+    const address = str(b.address);
+    const installDate = str(b.installDate);
     if (name.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || phone.length < 8 || address.length < 5) {
       return c.json({ error: 'Confira nome, e-mail, telefone e endereço.' }, 400);
     }
-    const area = coverageFor(db, Number(provider.id), cep);
+    if (rawCep.length !== 8 || rawCep === '00000000') {
+      return c.json({ error: 'Informe um CEP válido com 8 dígitos.' }, 400);
+    }
+    if (installDate && (!/^\d{4}-\d{2}-\d{2}$/.test(installDate) || installDate < todayIso())) {
+      return c.json({ error: 'A data de instalação precisa ser hoje ou futura.' }, 400);
+    }
+    const area = coverageFor(db, Number(provider.id), rawCep);
     const planId = num(b.planId) || null;
     const plan = planId ? db.prepare('SELECT id FROM plans WHERE id=? AND provider_id=? AND active=1').get(planId, Number(provider.id)) : undefined;
     const result = db.prepare('INSERT INTO leads(provider_id,name,email,phone,cep,address,district,city,plan_id,install_date,status,covered) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(Number(provider.id), name, email, phone, cep, address, str(b.district) || (area ? String(area.district) : ''), str(b.city) || (area ? String(area.city) : ''), plan ? planId : null, str(b.installDate), area ? 'novo' : 'sem cobertura', area ? 1 : 0);
+      .run(Number(provider.id), name, email, phone, rawCep, address, str(b.district) || (area ? String(area.district) : ''), str(b.city) || (area ? String(area.city) : ''), plan ? planId : null, installDate, area ? 'novo' : 'sem cobertura', area ? 1 : 0);
     const leadId = Number(result.lastInsertRowid);
-    if (area && str(b.installDate)) {
-      db.prepare('INSERT INTO visits(provider_id,lead_id,kind,date,window,status) VALUES(?,?,?,?,?,?)').run(Number(provider.id), leadId, 'instalação', str(b.installDate), str(b.window) || 'manhã', 'agendada');
+    if (area && installDate) {
+      db.prepare('INSERT INTO visits(provider_id,lead_id,kind,date,window,status) VALUES(?,?,?,?,?,?)').run(Number(provider.id), leadId, 'instalação', installDate, str(b.window) || 'manhã', 'agendada');
     }
     audit(db, null, 'lead.criado', String(leadId));
     return c.json({ id: leadId, covered: !!area, message: area ? 'Pedido registrado e data de instalação reservada.' : 'Interesse registrado. Este CEP ainda não tem cobertura; aviso enviado quando a fibra chegar.' }, 201);
@@ -75,17 +88,17 @@ export function createApp(db: Db): Hono {
     const b = await body(c);
     const name = str(b.name); const email = str(b.email).toLowerCase(); const password = str(b.password); const providerName = str(b.providerName);
     if (name.length < 2 || providerName.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || password.length < 10) {
-      return c.json({ error: 'Informe seu nome, o nome do provedor, um e-mail válido e senha com 10+ caracteres.' }, 400);
+      return c.json({ error: 'Informe o nome, o nome do provedor, um e-mail válido e senha com 10+ caracteres.' }, 400);
     }
     if (userByEmail(db, email)) return c.json({ error: 'Este e-mail já tem conta. Entrar com ele.' }, 409);
     let slug = slugify(providerName); let suffix = 2;
     while (db.prepare('SELECT id FROM providers WHERE slug=?').get(slug)) slug = `${slugify(providerName)}-${suffix++}`;
-    const p = db.prepare('INSERT INTO providers(name,slug,email,whatsapp) VALUES(?,?,?,?)').run(providerName, slug, email, str(b.whatsapp));
+    const p = db.prepare('INSERT INTO providers(name,slug,email,whatsapp) VALUES(?,?,?,?)').run(providerName, slug, email, str(b.whatsapp).replace(/\D/g, ''));
     const u = db.prepare('INSERT INTO users(name,email,pass_hash,role,provider_id) VALUES(?,?,?,?,?)').run(name, email, hashPassword(password), 'admin', Number(p.lastInsertRowid));
     const token = createSession(db, Number(u.lastInsertRowid));
     c.header('Set-Cookie', sessionCookie(token));
     audit(db, Number(u.lastInsertRowid), 'admin.registrado', slug);
-    return c.json({ user: sessionUser(db, `zelink_session=${token}`) }, 201);
+    return c.json({ user: sessionUser(db, `${SESSION_COOKIE_NAME}=${token}`) }, 201);
   });
   app.post('/api/auth/login', async (c) => {
     const b = await body(c);
@@ -95,11 +108,11 @@ export function createApp(db: Db): Hono {
     if (!user || !verifyPassword(str(b.password), user.pass_hash)) return c.json({ error: 'E-mail ou senha não conferem.' }, 401);
     const token = createSession(db, user.id);
     c.header('Set-Cookie', sessionCookie(token));
-    return c.json({ user: sessionUser(db, `zelink_session=${token}`) });
+    return c.json({ user: sessionUser(db, `${SESSION_COOKIE_NAME}=${token}`) });
   });
   app.post('/api/auth/logout', (c) => {
     destroySession(db, c.req.header('cookie'));
-    c.header('Set-Cookie', 'zelink_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0');
+    c.header('Set-Cookie', clearSessionCookie());
     return c.json({ ok: true });
   });
   app.post('/api/auth/forgot', async (c) => {
@@ -113,7 +126,7 @@ export function createApp(db: Db): Hono {
       db.prepare('DELETE FROM reset_tokens WHERE token_hash=?').run(hashToken(token));
       return c.json({ error: error instanceof Error ? error.message : 'Falha ao enviar e-mail.' }, 503);
     }
-    return c.json({ ok: true, message: 'Link de recuperação enviado para o seu e-mail.' });
+    return c.json({ ok: true, message: 'Link de recuperação enviado para o e-mail informado.' });
   });
   app.post('/api/auth/reset', async (c) => {
     const b = await body(c); const password = str(b.password);
@@ -141,11 +154,13 @@ export function createApp(db: Db): Hono {
     const paid = ['checkout.session.completed', 'payment_intent.succeeded', 'payment.updated', 'payment'].includes(String(data.type ?? data.action ?? '')) || data.status === 'approved' || data.status === 'paid';
     const payment = (externalId ? db.prepare('SELECT p.*, i.id invoice_id FROM payments p JOIN invoices i ON i.id=p.invoice_id WHERE p.external_id=?').get(externalId) : undefined)
       || (reference ? db.prepare('SELECT p.*, i.id invoice_id FROM payments p JOIN invoices i ON i.id=p.invoice_id WHERE i.code=? AND p.status=? ORDER BY p.id DESC').get(reference, 'pendente') : undefined) as Row | undefined;
-    if (payment && paid && payment.status !== 'confirmado') {
+    if (payment && paid) {
+      if (payment.status === 'confirmado') return c.json({ ok: true, idempotent: true });
       db.prepare('UPDATE payments SET status=? WHERE id=?').run('confirmado', Number(payment.id));
       const invoice = db.prepare('SELECT * FROM invoices WHERE id=?').get(Number(payment.invoice_id)) as Row;
       const paidCents = Math.min(Number(invoice.amount_cents), Number(invoice.paid_cents) + Number(payment.amount_cents));
-      db.prepare('UPDATE invoices SET paid_cents=?, status=? WHERE id=?').run(paidCents, paidCents >= Number(invoice.amount_cents) ? 'paga' : 'parcial', Number(invoice.id));
+      const nextStatus = invoice.status === 'cancelada' ? 'cancelada' : (paidCents >= Number(invoice.amount_cents) ? 'paga' : 'parcial');
+      db.prepare('UPDATE invoices SET paid_cents=?, status=? WHERE id=?').run(paidCents, nextStatus, Number(invoice.id));
       audit(db, null, 'pagamento.confirmado', String(payment.id));
     }
     return c.json({ ok: true });
@@ -160,7 +175,7 @@ export function createApp(db: Db): Hono {
     return c.json({ bytes: buffer.byteLength });
   });
   if (process.env.SEED_DEMO === '1') {
-    // Dublê de provedor Pix, só em testes/capturas com SEED_DEMO=1.
+    // Dublê de provedor Pix, apenas em testes/capturas opt-in com SEED_DEMO=1.
     app.post('/api/test-double/pix', async (c) => c.json({ id: `pix-double-${Date.now()}`, checkoutUrl: null }));
   }
   registerAdmin(app, db);

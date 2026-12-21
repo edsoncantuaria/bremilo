@@ -1,16 +1,22 @@
 import { Injectable, signal } from '@angular/core';
-import type { Contract, CoverageArea, Invoice, Lead, Metrics, Payment, Plan, Provider, SpeedTest, Subscriber, Ticket, User, Visit } from '../../shared/types';
+import type {
+  Contract, CoverageArea, Invoice, Lead, Metrics, Payment, Plan, PlanChange, Provider,
+  SpeedTest, Subscriber, Ticket, User, Visit,
+} from '../../shared/types';
 
 export interface PublicData { provider: Provider | null; plans: Plan[]; coverage: CoverageArea[]; }
 export interface AdminData {
   provider: Provider; coverage: CoverageArea[]; plans: Plan[]; leads: Lead[]; subscribers: Subscriber[];
-  contracts: Contract[]; invoices: Invoice[]; tickets: Ticket[]; visits: Visit[]; metrics: Metrics;
+  contracts: Contract[]; invoices: Invoice[]; payments: Payment[]; tickets: Ticket[]; visits: Visit[];
+  speedtests: SpeedTest[]; planChanges: PlanChange[]; metrics: Metrics;
 }
 export interface SubscriberData {
   provider: Provider; subscriber: Subscriber; contracts: Contract[]; invoices: Invoice[]; payments: Payment[];
-  tickets: Ticket[]; visits: Visit[]; speedtests: SpeedTest[]; plans: Plan[];
+  tickets: Ticket[]; visits: Visit[]; speedtests: SpeedTest[]; planChanges: PlanChange[]; plans: Plan[];
 }
 interface ApiError { error?: string; }
+export type Outcome<T> = { ok: true; data: T } | { ok: false; error: string };
+export interface ToastAction { label: string; run: () => void; }
 
 @Injectable({ providedIn: 'root' })
 export class Api {
@@ -19,28 +25,37 @@ export class Api {
   admin = signal<AdminData | null>(null);
   sub = signal<SubscriberData | null>(null);
   toast = signal('');
-  toastAction = signal<{ label: string; run: () => void } | null>(null);
+  toastAction = signal<ToastAction | null>(null);
   busy = signal(false);
+  private toastTimer = 0;
 
-  notify(message: string, action?: { label: string; run: () => void }): void {
+  notify(message: string, action?: ToastAction): void {
     this.toast.set(message);
     this.toastAction.set(action ?? null);
-    window.setTimeout(() => {
-      if (this.toast() === message) { this.toast.set(''); this.toastAction.set(null); }
-    }, 6000);
+    window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => this.dismiss(), 7000);
   }
+  dismiss(): void { this.toast.set(''); this.toastAction.set(null); }
+
   async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...init });
     const data = await res.json().catch(() => ({})) as T & ApiError;
-    if (!res.ok) throw new Error(data.error || `Falha ${res.status}`);
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     return data;
   }
-  async run<T>(fn: () => Promise<T>): Promise<T | null> {
+  /** Executa a chamada e devolve o resultado sem lançar, para o formulário mostrar o erro sem perder o digitado. */
+  async attempt<T>(fn: () => Promise<T>): Promise<Outcome<T>> {
     this.busy.set(true);
-    try { return await fn(); } catch (error) {
-      this.notify(error instanceof Error ? error.message : 'Algo falhou. Tente novamente.');
-      return null;
+    try { return { ok: true, data: await fn() }; } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) };
     } finally { this.busy.set(false); }
+  }
+  /** Igual a attempt, mas o erro vira toast (telas sem formulário). */
+  async run<T>(fn: () => Promise<T>): Promise<T | null> {
+    const out = await this.attempt(fn);
+    if (out.ok) return out.data;
+    this.notify(out.error);
+    return null;
   }
   async loadPublic(): Promise<void> {
     const slug = new URLSearchParams(location.search).get('p');

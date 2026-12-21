@@ -1,114 +1,188 @@
 import { Component, inject, signal } from '@angular/core';
 import { Api } from './api';
+import { I18n, TPipe } from './i18n';
+import { Nav } from './nav';
+import { Icon, type IconName } from './icons';
+import { LangPicker, Modal } from './widgets';
 import { Landing } from './landing';
 import { AuthView } from './auth-view';
-import { AdminView } from './admin-view';
-import { AdminOps } from './admin-ops';
+import { OpsView } from './ops-view';
+import { NetworkView } from './network-view';
+import { PlansView } from './plans-view';
+import { SubscribersView } from './subscribers-view';
+import { BillingView } from './billing-view';
+import { SupportView } from './support-view';
+import { ReportsView, AccountView } from './reports-view';
 import { SubscriberView } from './subscriber-view';
-import type { Lang } from './i18n';
 
-interface NavItem { id: string; label: string; }
+interface NavItem { id: string; label: string; icon: IconName; }
+const STORE_SIDE = 'bremilo.side';
 
 @Component({
-  selector: 'z-root', standalone: true,
-  imports: [Landing, AuthView, AdminView, AdminOps, SubscriberView],
+  selector: 'b-root', standalone: true,
+  imports: [
+    Icon, TPipe, LangPicker, Modal, Landing, AuthView, OpsView, NetworkView, PlansView, SubscribersView,
+    BillingView, SupportView, ReportsView, AccountView, SubscriberView,
+  ],
   template: `
     @if (!ready()) {
-      <main class="auth-wrap"><p class="coverage-result ok" role="status">Carregando o Zelink…</p></main>
+      <main class="boot" role="status"><b-icon name="router" [size]="22"></b-icon><span>{{ 'c.loading' | t }}</span></main>
     } @else if (screen() === 'site') {
-      <z-landing [lang]="lang()" (langChange)="lang.set($event)" (enter)="enter()"></z-landing>
+      <b-landing (enter)="enter()"></b-landing>
     } @else if (screen() === 'auth') {
-      <z-auth [lang]="lang()" (back)="goSite()" (done)="afterAuth()"></z-auth>
+      <b-auth (back)="goSite()" (done)="afterAuth()"></b-auth>
     } @else {
-      <div class="app-shell">
-        <header class="app-top">
-          <button type="button" class="brand dark" (click)="screen.set('site')">
-            @if (providerLogo()) { <img [src]="providerLogo()" alt=""> } @else { <span class="brand-mark">Z</span> }
-            <strong>{{ providerName() }}</strong>
-          </button>
-          <div class="row">
-            <span class="who">{{ api.user()?.name }} · {{ api.user()?.role === 'admin' ? 'provedor' : 'assinante' }}</span>
-            <button type="button" class="btn ghost small" (click)="logout()">Sair</button>
+      <div class="shell" [class.collapsed]="collapsed()">
+        <aside class="side" [attr.aria-label]="'nav.main' | t">
+          <div class="side-brand">
+            @if (logo()) { <img class="brand-logo" [src]="logo()" alt=""> } @else { <span class="mark"><b-icon name="router" [size]="20"></b-icon></span> }
+            <span class="side-name">{{ providerName() }}</span>
           </div>
-        <nav class="coverage-strip app-strip" aria-label="Navegação do sistema">
-          @for (item of navItems(); track item.id) {
-            <button type="button" [class.on]="view() === item.id" (click)="openView(item.id)">{{ item.label }}</button>
+          <nav class="side-nav">
+            @for (item of items(); track item.id) {
+              <button type="button" class="side-item" [class.on]="nav.view() === item.id" [attr.aria-current]="nav.view() === item.id ? 'page' : null"
+                [attr.aria-label]="item.label" [attr.data-tip]="collapsed() ? item.label : null" (click)="nav.go(item.id)">
+                <b-icon [name]="item.icon" [size]="20"></b-icon><span class="side-label">{{ item.label }}</span>
+              </button>
+            }
+          </nav>
+          <div class="side-foot">
+            <button type="button" class="side-item" [attr.aria-label]="(collapsed() ? 'nav.expand' : 'nav.collapse') | t"
+              [attr.data-tip]="collapsed() ? ('nav.expand' | t) : null" (click)="toggleSide()">
+              <b-icon [name]="collapsed() ? 'panel-left-open' : 'panel-left-close'" [size]="20"></b-icon><span class="side-label">{{ 'nav.collapse' | t }}</span>
+            </button>
+            <b-lang [dark]="true" [up]="true"></b-lang>
+            <div class="side-user">
+              <span class="side-who"><strong>{{ api.user()?.name }}</strong><small>{{ (api.user()?.role === 'admin' ? 'role.admin' : 'role.subscriber') | t }}</small></span>
+              <button type="button" class="side-item compact" [attr.aria-label]="'c.signout' | t" [attr.data-tip]="'c.signout' | t" (click)="logout()"><b-icon name="log-out" [size]="19"></b-icon></button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="work">
+          <header class="work-top">
+            <span class="brand-sm">
+              @if (logo()) { <img class="brand-logo" [src]="logo()" alt=""> } @else { <span class="mark sm"><b-icon name="router" [size]="18"></b-icon></span> }
+              <strong>{{ providerName() }}</strong>
+            </span>
+            <span class="row">
+              <b-lang></b-lang>
+              @if (api.user()?.role === 'subscriber') {
+                <button type="button" class="icon-btn" [attr.aria-label]="'c.signout' | t" (click)="logout()"><b-icon name="log-out" [size]="18"></b-icon></button>
+              }
+            </span>
+          </header>
+          <main class="work-main" id="conteudo">
+            @if (api.user()?.role === 'admin') {
+              @switch (nav.view()) {
+                @case ('ops') { <b-ops></b-ops> }
+                @case ('network') { <b-network></b-network> }
+                @case ('plans') { <b-plans></b-plans> }
+                @case ('subscribers') { <b-subscribers></b-subscribers> }
+                @case ('billing') { <b-billing></b-billing> }
+                @case ('support') { <b-support></b-support> }
+                @case ('reports') { <b-reports></b-reports> }
+                @case ('account') { <b-account></b-account> }
+              }
+            } @else {
+              <b-subscriber [view]="nav.view()"></b-subscriber>
+            }
+          </main>
+        </div>
+
+        <nav class="bottombar" [attr.aria-label]="'nav.main' | t">
+          @for (item of barItems(); track item.id) {
+            <button type="button" class="bar-item" [class.on]="nav.view() === item.id" [attr.aria-current]="nav.view() === item.id ? 'page' : null" (click)="nav.go(item.id)">
+              <b-icon [name]="item.icon" [size]="21"></b-icon><span>{{ item.label }}</span>
+            </button>
+          }
+          @if (moreItems().length) {
+            <button type="button" class="bar-item" [class.on]="moreActive()" (click)="more.set(true)">
+              <b-icon name="menu" [size]="21"></b-icon><span>{{ 'nav.more' | t }}</span>
+            </button>
           }
         </nav>
-        </header>
-        <main class="app-main">
-          @if (api.user()?.role === 'admin') {
-            @if (['mapa','cobertura','leads'].includes(view())) { <z-admin [view]="view()" (navigate)="openView($event.view, $event.filter)"></z-admin> }
-            @else { <z-admin-ops [view]="view()" [filter]="viewFilter()" (navigate)="openView($event.view, $event.filter)"></z-admin-ops> }
-          } @else {
-            <z-subscriber [view]="view()"></z-subscriber>
-          }
-        </main>
       </div>
+      @if (more()) {
+        <b-modal [heading]="'nav.more' | t" (closed)="more.set(false)">
+          <div class="more-list">
+            @for (item of moreItems(); track item.id) {
+              <button type="button" class="more-item" [class.on]="nav.view() === item.id" (click)="nav.go(item.id); more.set(false)">
+                <b-icon [name]="item.icon" [size]="20"></b-icon>{{ item.label }}
+              </button>
+            }
+            <button type="button" class="more-item" (click)="more.set(false); logout()"><b-icon name="log-out" [size]="20"></b-icon>{{ 'c.signout' | t }}</button>
+          </div>
+        </b-modal>
+      }
     }
     @if (api.toast()) {
-      <div class="toast" role="status"><span>{{ api.toast() }}</span>
-        @if (api.toastAction(); as act) {
-          <button type="button" class="toast-action" (click)="act.run(); api.toast.set('')">{{ act.label }}</button>
-        }
+      <div class="toast" role="status" aria-live="polite">
+        <span>{{ api.toast() }}</span>
+        @if (api.toastAction(); as act) { <button type="button" class="toast-act" (click)="act.run(); api.dismiss()">{{ act.label }}</button> }
+        <button type="button" class="toast-x" [attr.aria-label]="'c.close' | t" (click)="api.dismiss()"><b-icon name="x" [size]="16"></b-icon></button>
       </div>
     }
   `,
 })
 export class App {
   api = inject(Api);
+  nav = inject(Nav);
+  i18n = inject(I18n);
   screen = signal<'site' | 'auth' | 'app'>('site');
-  view = signal('mapa');
-  viewFilter = signal('');
-  lang = signal<Lang>('pt-BR');
   ready = signal(false);
-  openView(nextView: string, filter = ''): void {
-    this.viewFilter.set(filter);
-    this.view.set(nextView);
-  }
+  more = signal(false);
+  collapsed = signal(this.readSide());
+
   constructor() {
     void this.api.run(async () => {
       await this.api.loadPublic();
       await this.api.loadMe();
-      if (location.hash === '#campanha') {
-        window.setTimeout(() => document.getElementById('campanha')?.scrollIntoView(), 300);
-      }
+      if (new URLSearchParams(location.search).get('reset')) this.screen.set('auth');
       this.ready.set(true);
     });
   }
+  private readSide(): boolean { try { return localStorage.getItem(STORE_SIDE) === '1'; } catch { return false; } }
+  toggleSide(): void {
+    const next = !this.collapsed();
+    this.collapsed.set(next);
+    try { localStorage.setItem(STORE_SIDE, next ? '1' : '0'); } catch { /* ignora */ }
+  }
   providerName(): string {
-    return this.api.admin()?.provider.name || this.api.sub()?.provider.name || this.api.pub().provider?.name || 'Zelink';
+    return this.api.admin()?.provider.name || this.api.sub()?.provider.name || this.api.pub().provider?.name || 'Bremilo';
   }
-  providerLogo(): string {
-    return this.api.admin()?.provider.logo || this.api.sub()?.provider.logo || this.api.pub().provider?.logo || '';
+  logo(): string {
+    return this.api.admin()?.provider.logo || this.api.sub()?.provider.logo || '';
   }
-  navItems(): NavItem[] {
+  items(): NavItem[] {
+    const t = (k: string): string => this.i18n.t(k);
     if (this.api.user()?.role === 'admin') {
       return [
-        { id: 'mapa', label: 'Mapa e planos' }, { id: 'cobertura', label: 'Cobertura' },
-        { id: 'leads', label: 'Pedidos' }, { id: 'assinantes', label: 'Assinantes' },
-        { id: 'faturas', label: 'Faturas' }, { id: 'chamados', label: 'Chamados' },
-        { id: 'provedor', label: 'Provedor' },
+        { id: 'ops', label: t('nav.ops'), icon: 'layout-list' }, { id: 'network', label: t('nav.network'), icon: 'network' },
+        { id: 'plans', label: t('nav.plans'), icon: 'package' }, { id: 'subscribers', label: t('nav.subscribers'), icon: 'users' },
+        { id: 'billing', label: t('nav.billing'), icon: 'receipt' }, { id: 'support', label: t('nav.support'), icon: 'headset' },
+        { id: 'reports', label: t('nav.reports'), icon: 'chart-column' }, { id: 'account', label: t('nav.account'), icon: 'settings' },
       ];
     }
     return [
-      { id: 'inicio', label: 'Fibra' }, { id: 'faturas', label: 'Faturas' },
-      { id: 'suporte', label: 'Suporte' }, { id: 'velocidade', label: 'Velocidade' },
+      { id: 'home', label: t('nav.home'), icon: 'wifi' }, { id: 'invoices', label: t('nav.invoices'), icon: 'receipt' },
+      { id: 'help', label: t('nav.help'), icon: 'headset' }, { id: 'speed', label: t('nav.speed'), icon: 'gauge' },
     ];
   }
-  enter(): void {
-    if (this.api.user()) { this.afterAuth(); } else { queueMicrotask(() => this.screen.set('auth')); }
-  }
+  barItems(): NavItem[] { const all = this.items(); return all.length > 5 ? all.slice(0, 4) : all; }
+  moreItems(): NavItem[] { const all = this.items(); return all.length > 5 ? all.slice(4) : []; }
+  moreActive(): boolean { return this.moreItems().some((i) => i.id === this.nav.view()); }
+  enter(): void { if (this.api.user()) this.afterAuth(); else queueMicrotask(() => this.screen.set('auth')); }
   goSite(): void { queueMicrotask(() => this.screen.set('site')); }
   afterAuth(): void {
-    this.viewFilter.set('');
-    this.view.set(this.api.user()?.role === 'admin' ? 'mapa' : 'inicio');
+    this.nav.go(this.api.user()?.role === 'admin' ? 'ops' : 'home');
     queueMicrotask(() => this.screen.set('app'));
     window.scrollTo(0, 0);
   }
   async logout(): Promise<void> {
     await this.api.post('/api/auth/logout', {}).catch(() => undefined);
     this.api.user.set(null); this.api.admin.set(null); this.api.sub.set(null);
+    this.api.dismiss();
     queueMicrotask(() => this.screen.set('site'));
   }
 }

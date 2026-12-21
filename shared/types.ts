@@ -7,8 +7,21 @@ export interface Lead { id: number; providerId: number; name: string; email: str
 export interface Subscriber { id: number; providerId: number; name: string; email: string; document: string; phone: string; address: string; cep: string; city: string; district: string; photo: string | null; status: string; }
 export interface Contract { id: number; providerId: number; subscriberId: number; planId: number; planName: string; code: string; status: string; startedAt: string; dueDay: number; priceCents: number; }
 export interface Invoice { id: number; providerId: number; subscriberId: number; contractId: number; code: string; reference: string; amountCents: number; paidCents: number; dueDate: string; status: string; barcode: string; }
-export interface Payment { id: number; invoiceId: number; amountCents: number; installments: number; method: string; provider: string; status: string; externalId: string | null; checkoutUrl: string | null; createdAt: string; }
-export interface Ticket { id: number; providerId: number; subscriberId: number; subject: string; category: string; description: string; photo: string | null; status: string; createdAt: string; }
+export interface Payment { id: number; invoiceId: number; invoiceCode?: string; subscriberName?: string; amountCents: number; installments: number; method: string; provider: string; status: string; externalId: string | null; checkoutUrl: string | null; createdAt: string; }
+export interface Ticket { id: number; providerId: number; subscriberId: number; subject: string; category: string; description: string; reply: string; photo: string | null; status: string; createdAt: string; }
 export interface Visit { id: number; providerId: number; subscriberId: number | null; leadId: number | null; kind: string; date: string; window: string; status: string; notes: string; }
-export interface SpeedTest { id: number; subscriberId: number; downMbps: number; upMbps: number; pingMs: number; createdAt: string; }
-export interface Metrics { subscribers: number; activeContracts: number; openLeads: number; overdueInvoices: number; overdueCents: number; openTickets: number; installsToday: number; receivedCents: number; }
+export interface SpeedTest { id: number; subscriberId: number; subscriberName?: string; downMbps: number; upMbps: number; pingMs: number; createdAt: string; }
+export interface Metrics {
+  subscribers: number;
+  activeContracts: number;
+  openLeads: number;
+  uncoveredLeads: number;
+  overdueInvoices: number;
+  overdueCents: number;
+  openInvoicesCents: number;
+  openTickets: number;
+  installsToday: number;
+  receivedCents: number;
+}
+
+export interface PlanChange { id: number; subscriberId: number; subscriberName: string; contractId: number; contractCode: string; planId: number; planName: string; status: string; createdAt: string; }

@@ -1,10 +1,10 @@
 {
-  "name": "Zelink",
-  "short_name": "Zelink",
+  "name": "Bremilo",
+  "short_name": "Bremilo",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#063f33",
-  "theme_color": "#063f33",
+  "background_color": "#ECECF1",
+  "theme_color": "#1E2145",
   "icons": [
     {
       "src": "favicon.svg",

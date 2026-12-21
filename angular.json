@@ -3,16 +3,16 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "zelink": {
+    "bremilo": {
       "projectType": "application",
       "root": "",
       "sourceRoot": "src",
-      "prefix": "z",
+      "prefix": "b",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": "dist/zelink",
+            "outputPath": "dist/bremilo",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [],
@@ -24,7 +24,11 @@
               }
             ],
             "styles": [
-              "node_modules/@fontsource-variable/mulish/index.css",
+              "node_modules/@fontsource/plus-jakarta-sans/400.css",
+              "node_modules/@fontsource/plus-jakarta-sans/500.css",
+              "node_modules/@fontsource/plus-jakarta-sans/600.css",
+              "node_modules/@fontsource/ibm-plex-mono/400.css",
+              "node_modules/@fontsource/ibm-plex-mono/500.css",
               "src/styles.css",
               "src/landing.css",
               "src/app.css"
@@ -50,7 +54,7 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "buildTarget": "zelink:build:development"
+            "buildTarget": "bremilo:build:development"
           }
         }
       }

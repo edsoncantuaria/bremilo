@@ -2,6 +2,9 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypt
 import type { Db } from './db.js';
 import type { User } from '../shared/types.js';
 
+export const SESSION_COOKIE_NAME = 'bremilo_session';
+const LEGACY_COOKIE_NAME = 'zelink_session';
+
 export const hashToken = (t: string): string => createHash('sha256').update(t).digest('hex');
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString('hex');
@@ -24,18 +27,31 @@ export function createSession(db: Db, userId: number): string {
   db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(hashToken(token), userId, Date.now() + 1000 * 60 * 60 * 24 * 14);
   return token;
 }
-export function sessionUser(db: Db, cookie: string | undefined): User | null {
+function extractToken(cookie: string | undefined): string | null {
   if (!cookie) return null;
-  const match = /(?:^|;\s*)zelink_session=([^;]+)/.exec(cookie);
-  if (!match) return null;
-  const row = db.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(hashToken(match[1]), Date.now()) as UserRow | undefined;
+  const current = new RegExp(`(?:^|;\\s*)${SESSION_COOKIE_NAME}=([^;]+)`).exec(cookie);
+  if (current) return current[1];
+  const legacy = new RegExp(`(?:^|;\\s*)${LEGACY_COOKIE_NAME}=([^;]+)`).exec(cookie);
+  return legacy ? legacy[1] : null;
+}
+export function sessionUser(db: Db, cookie: string | undefined): User | null {
+  const token = extractToken(cookie);
+  if (!token) return null;
+  const row = db.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(hashToken(token), Date.now()) as UserRow | undefined;
   return row ? toUser(row) : null;
 }
 export function destroySession(db: Db, cookie: string | undefined): void {
-  const match = cookie ? /(?:^|;\s*)zelink_session=([^;]+)/.exec(cookie) : null;
-  if (match) db.prepare('DELETE FROM sessions WHERE token_hash=?').run(hashToken(match[1]));
+  const token = extractToken(cookie);
+  if (token) db.prepare('DELETE FROM sessions WHERE token_hash=?').run(hashToken(token));
 }
-export const sessionCookie = (token: string): string => `zelink_session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${60 * 60 * 24 * 14}${process.env.COOKIE_SECURE === '1' ? '; Secure' : ''}`;
+function isSecureCookie(): boolean {
+  if (process.env.COOKIE_SECURE === '1') return true;
+  if (process.env.COOKIE_SECURE === '0') return false;
+  return (process.env.APP_URL || '').startsWith('https://');
+}
+export const sessionCookie = (token: string): string => `${SESSION_COOKIE_NAME}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${60 * 60 * 24 * 14}${isSecureCookie() ? '; Secure' : ''}`;
+export const clearSessionCookie = (): string => `${SESSION_COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${isSecureCookie() ? '; Secure' : ''}`;
+
 const buckets = new Map<string, { count: number; reset: number }>();
 export function rateLimited(key: string, limit = 12, windowMs = 60_000): boolean {
   const now = Date.now();

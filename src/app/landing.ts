@@ -1,131 +1,204 @@
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, DestroyRef, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 import { Api } from './api';
-import { dict, money, cepMask, type Lang } from './i18n';
-import { ZCalendar, ZInfo, ZLanguagePicker, ZSelect, ZStateIcon, type Option } from './widgets';
-import type { Plan } from '../../shared/types';
+import { I18n, TPipe, StatusPipe, MoneyPipe, CepPipe, cepMask } from './i18n';
+import { Icon } from './icons';
+import {
+  Calendar, Check, LangPicker, Ruler, Segmented, SignalBars, type Option,
+} from './widgets';
+import type { CoverageArea, Plan } from '../../shared/types';
+
+interface CoverageResult { covered: boolean; area: CoverageArea | null; cep: string; }
 
 @Component({
-  selector: 'z-landing', standalone: true, imports: [FormsModule, ZCalendar, ZInfo, ZLanguagePicker, ZSelect, ZStateIcon],
+  selector: 'b-landing', standalone: true,
+  imports: [Icon, TPipe, StatusPipe, MoneyPipe, CepPipe, LangPicker, Calendar, Check, Ruler, Segmented, SignalBars],
   template: `
-  <div class="landing">
+  <div class="land">
     <header class="land-top">
-      <a class="brand" href="#" (click)="go($event,'top')">
-        @if (api.pub().provider?.logo) { <img [src]="api.pub().provider!.logo" alt=""> } @else { <span class="brand-mark">Z</span> }
+      <a class="brand" href="#topo" (click)="go($event, 'topo')">
+        @if (api.pub().provider?.logo) { <img class="brand-logo" [src]="api.pub().provider!.logo" alt=""> } @else { <span class="mark"><b-icon name="router" [size]="20"></b-icon></span> }
         <strong>{{ providerName() }}</strong>
       </a>
-      <div class="land-actions">
-        <z-language-picker [value]="lang" (valueChange)="setLang($event)"></z-language-picker>
-        <button type="button" class="btn lime" (click)="enter.emit()">{{ t('subscriberArea') }}</button>
+      <nav class="land-links" [attr.aria-label]="'nav.main' | t">
+        <a href="#planos" (click)="go($event, 'planos')">{{ 'l.nav.plans' | t }}</a>
+        <a href="#cobertura" (click)="go($event, 'cobertura')">{{ 'l.nav.coverage' | t }}</a>
+        <a href="#perguntas" (click)="go($event, 'perguntas')">{{ 'l.nav.faq' | t }}</a>
+      </nav>
+      <div class="row">
+        <b-lang></b-lang>
+        <button type="button" class="btn ghost" (click)="enter.emit()"><b-icon name="user-round" [size]="17"></b-icon><span class="hide-sm">{{ 'l.area' | t }}</span><span class="show-sm">{{ 'l.areaShort' | t }}</span></button>
       </div>
     </header>
 
-    <section class="hero" id="top">
-      <div class="coverage-map hero-map">
-        <svg viewBox="0 0 1120 460" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa de cobertura com nós de fibra ligados por linhas tracejadas">
-          <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(234,247,239,0.08)"/></pattern></defs>
-          <rect width="1120" height="460" fill="url(#grid)"/>
-          @for (line of fiberLines; track line; let li = $index) {
-            <path [attr.d]="line" class="fiber-line"/>
-            @for (p of pulses[li]; track $index) {
-              <circle [attr.cx]="p.x" [attr.cy]="p.y" r="3" class="fiber-pulse" [style.animation-delay.ms]="li * 400 + $index * 900"/>
+    <section class="photo-band" id="topo">
+      <img class="photo" src="images/hero-fiber.jpg" width="1280" height="960" [alt]="'l.photoAlt' | t" fetchpriority="high">
+      <span class="photo-tint" aria-hidden="true"></span>
+      <small class="photo-credit">{{ 'l.photoCredit' | t }}</small>
+    </section>
+
+    <section class="console" id="consulta" aria-labelledby="h-consulta">
+      <div class="console-head">
+        <p class="eyebrow">{{ 'l.eyebrow' | t: { name: providerName() } }}</p>
+        <h1 id="h-consulta">{{ 'l.h1' | t }}</h1>
+        <p class="lead">{{ 'l.sub' | t }}</p>
+      </div>
+
+      <div class="proof">
+        <form class="step" (submit)="$event.preventDefault(); check()">
+          <h2 class="step-title"><span class="step-dot" [class.done]="!!result()"><b-icon [name]="result() ? 'check' : 'map-pin'" [size]="14" [stroke]="2.25"></b-icon></span>{{ 'l.step.cep' | t }}</h2>
+          <div class="step-body">
+            <label class="field"><span class="fl">{{ 'l.cep' | t }}</span>
+              <input #cepInput class="inp mono" name="cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" [placeholder]="'l.cepPh' | t" [value]="cep()" (input)="onCep($event)" required>
+            </label>
+            <div class="chips" role="group" [attr.aria-label]="'l.examples' | t">
+              @for (ex of examples(); track ex.cep) {
+                <button type="button" class="chip" (click)="useExample(ex.cep)"><span>{{ ex.label | t }}</span><b class="mono">{{ ex.cep | cep }}</b></button>
+              }
+            </div>
+            <button type="submit" class="btn primary big" [disabled]="api.busy()">{{ (api.busy() ? 'l.checking' : 'l.check') | t }}</button>
+            @if (cepError()) { <p class="field-error" role="alert">{{ cepError() }}</p> }
+          </div>
+        </form>
+
+        @if (result(); as r) {
+          <div class="step" [class.settle]="true">
+            <h2 class="step-title"><span class="step-dot" [class.done]="r.covered" [class.off]="!r.covered"><b-icon [name]="r.covered ? 'check' : 'x'" [size]="14" [stroke]="2.25"></b-icon></span>{{ 'l.step.coverage' | t }}</h2>
+            <div class="step-body">
+              <div class="cov-answer" role="status">
+                <b-signal [level]="r.covered ? 4 : 0"></b-signal>
+                @if (r.covered && r.area) {
+                  <p><strong>{{ 'l.covered' | t: { district: r.area.district, city: r.area.city } }}</strong>
+                    <small class="mono">{{ 'l.range' | t: { from: (r.area.cepStart | cep), to: (r.area.cepEnd | cep) } }}</small></p>
+                } @else {
+                  <p><strong>{{ 'l.notCovered' | t }}</strong><small>{{ 'l.notCoveredHint' | t }}</small></p>
+                }
+              </div>
+            </div>
+          </div>
+
+          @if (r.covered) {
+            <div class="step settle">
+              <h2 class="step-title"><span class="step-dot" [class.done]="!!plan()"><b-icon [name]="plan() ? 'check' : 'gauge'" [size]="14" [stroke]="2.25"></b-icon></span>{{ 'l.step.plan' | t }}</h2>
+              <div class="step-body">
+                <div class="plan-pick" role="radiogroup" [attr.aria-label]="'l.planPick' | t">
+                  @for (p of api.pub().plans; track p.id) {
+                    <button type="button" role="radio" class="plan-opt" [class.on]="planId() === String(p.id)" [attr.aria-checked]="planId() === String(p.id)" (click)="pickPlan(p)">
+                      <span class="po-speed mono">{{ planId() === String(p.id) ? shown() : p.downMbps }}<small>Mbps</small></span>
+                      <b-ruler [value]="p.downMbps" [max]="maxSpeed()"></b-ruler>
+                      <span class="po-name">{{ p.name }}@if (p.featured) { <em>{{ 'l.featured' | t }}</em> }</span>
+                      <span class="po-price mono">{{ p.priceCents | money }}<small>{{ 'l.perMonth' | t }}</small></span>
+                    </button>
+                  } @empty { <p class="muted">{{ 'c.empty' | t }}</p> }
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (r.covered && plan(); as p) {
+            <div class="step settle">
+              <h2 class="step-title"><span class="step-dot" [class.done]="!!installDate()"><b-icon [name]="installDate() ? 'check' : 'calendar-clock'" [size]="14" [stroke]="2.25"></b-icon></span>{{ 'l.step.install' | t }}</h2>
+              <div class="step-body two">
+                <b-calendar [value]="installDate()" (valueChange)="installDate.set($event)"></b-calendar>
+                <div>
+                  <p class="fl">{{ 'f.window' | t }}</p>
+                  <b-seg [options]="windows()" [value]="period()" (valueChange)="period.set($event)" [label]="'f.window' | t"></b-seg>
+                  <p class="muted small-gap">{{ 'l.dateHint' | t }}</p>
+                </div>
+              </div>
+            </div>
+
+            @if (installDate()) {
+              <div class="step settle">
+                <h2 class="step-title"><span class="step-dot"><b-icon name="file-text" [size]="14" [stroke]="2.25"></b-icon></span>{{ 'l.step.contract' | t }}</h2>
+                <div class="step-body">
+                  <dl class="ledger">
+                    <div><dt>{{ 'f.plan' | t }}</dt><dd>{{ p.name }} · <span class="mono">{{ p.downMbps }}/{{ p.upMbps }} Mbps</span></dd></div>
+                    <div><dt>{{ 'l.monthly' | t }}</dt><dd class="mono">{{ p.priceCents | money }}</dd></div>
+                    <div><dt>{{ 'l.installFee' | t }}</dt><dd class="mono">{{ p.installCents ? (p.installCents | money) : ('l.free' | t) }}</dd></div>
+                    <div><dt>{{ 'l.loyalty' | t }}</dt><dd class="mono">{{ p.loyaltyMonths }} {{ 'l.months' | t }}</dd></div>
+                    <div><dt>{{ 'l.firstInvoice' | t }}</dt><dd class="mono">{{ (p.priceCents + p.installCents) | money }}</dd></div>
+                    <div><dt>{{ 'f.installDate' | t }}</dt><dd class="mono">{{ i18n.date(installDate()) }} · {{ period() | sv }}</dd></div>
+                  </dl>
+                  <p class="muted">{{ 'l.previewNote' | t }}</p>
+                </div>
+              </div>
             }
           }
-          @for (node of nodes(); track node.label) {
-            <g class="fiber-node"><circle [attr.cx]="node.x" [attr.cy]="node.y" r="4.5"/><circle [attr.cx]="node.x" [attr.cy]="node.y" r="10" class="node-ring"/>
-            <text [attr.x]="node.x > 900 ? node.x - 18 : node.x + 18" [attr.y]="node.y + 4" [attr.text-anchor]="node.x > 900 ? 'end' : 'start'">{{ node.label }}</text></g>
+
+          @if (leadReady()) {
+            <form class="step settle" (submit)="$event.preventDefault(); send()">
+              <h2 class="step-title"><span class="step-dot"><b-icon name="send" [size]="14" [stroke]="2.25"></b-icon></span>{{ (r.covered ? 'l.dataTitle' : 'l.notifyTitle') | t }}</h2>
+              <div class="step-body grid2">
+                <label class="field"><span class="fl">{{ 'f.name' | t }}</span><input class="inp" name="name" autocomplete="name" required [value]="form.name" (input)="form.name = val($event)"></label>
+                <label class="field"><span class="fl">{{ 'f.email' | t }}</span><input class="inp" name="email" type="email" autocomplete="email" required [value]="form.email" (input)="form.email = val($event)"></label>
+                <label class="field"><span class="fl">{{ 'f.phone' | t }}</span><input class="inp" name="phone" autocomplete="tel" required [value]="form.phone" (input)="form.phone = val($event)"></label>
+                <label class="field"><span class="fl">{{ 'f.address' | t }}</span><input class="inp" name="address" autocomplete="street-address" required [value]="form.address" (input)="form.address = val($event)"></label>
+                <div class="wide"><b-check [value]="consent()" (valueChange)="consent.set($event)" [label]="'l.consent' | t"></b-check></div>
+                @if (leadError()) { <p class="field-error wide" role="alert">{{ leadError() }}</p> }
+                <div class="wide"><button type="submit" class="btn primary big" [disabled]="api.busy() || !consent()">{{ (r.covered ? 'l.subscribe' : 'l.notify') | t }}</button></div>
+              </div>
+            </form>
           }
-        </svg>
-      </div>
-      <div class="hero-overlay">
-        <p class="eyebrow">{{ providerName() }} · fibra óptica</p>
-        <h1>{{ t('tagline') }}</h1>
-        <p class="hero-sub">{{ t('coverageText') }}</p>
-        <form class="cep-form" (ngSubmit)="checkCep()">
-          <label class="sr" for="cep">{{ t('cepPlaceholder') }}</label>
-          <input id="cep" name="cep" inputmode="numeric" autocomplete="postal-code" [placeholder]="t('cepPlaceholder')" [(ngModel)]="cep">
-          <button type="submit" class="btn hero-cta">{{ t('checkCep') }}</button>
-        </form>
-        @if (coverageResult()) {
-          <p class="coverage-result" [class.ok]="coverageResult()!.covered" role="status">
-            {{ coverageResult()!.covered ? t('covered') + ' ' + coverageResult()!.area : t('notCovered') }}
-          </p>
+          @if (sent(); as msg) {
+            <div class="step settle sent" role="status">
+              <h2 class="step-title"><span class="step-dot done"><b-icon name="check" [size]="14" [stroke]="2.25"></b-icon></span>{{ 'l.sentTitle' | t }}</h2>
+              <div class="step-body"><p>{{ msg }}</p><button type="button" class="btn ghost" (click)="reset()">{{ 'l.again' | t }}</button></div>
+            </div>
+          }
         }
-        <div class="speed-ruler" aria-hidden="true">
-          @for (plan of api.pub().plans; track plan.id) {
-            <div class="ruler-row"><span>{{ plan.downMbps }} Mbps</span><i [style.width.%]="rulerWidth(plan)"></i></div>
-          }
-        </div>
-      </div>
-      <div class="map-caption">{{ t('coverageTitle') }} · {{ api.pub().coverage.length }} bairros cadastrados
-        <z-info text="Cada nó é um bairro cadastrado pelo provedor. A consulta por CEP confere a faixa registrada, sem estimativa."></z-info>
       </div>
     </section>
 
     <section class="band" id="planos">
-      <div class="band-head"><h2>{{ t('plansTitle') }}</h2><p>{{ t('plansText') }}</p></div>
-      @if (!api.pub().plans.length) { <p class="empty">{{ t('empty') }}</p> }
-      <div class="plan-ruler">
-        @for (plan of api.pub().plans; track plan.id) {
-          <article class="plan-row" [class.featured]="plan.featured">
-            <div class="plan-speed"><strong>{{ plan.downMbps }}</strong><span>Mbps {{ t('down') }} · {{ plan.upMbps }} {{ t('up') }}</span>
-              <i [style.width.%]="rulerWidth(plan)"></i></div>
-            <div class="plan-main">
-              <h3>{{ plan.name }} @if (plan.featured) { <em>{{ t('featured') }}</em> }</h3>
-              <p>{{ plan.benefits }}</p>
-              <p class="plan-meta">{{ plan.equipment }} · {{ t('install') }} {{ plan.installCents ? money(plan.installCents) : t('free') }} · {{ t('loyalty') }} {{ plan.loyaltyMonths }} {{ t('months') }}</p>
+      <div class="band-head"><h2>{{ 'l.plansTitle' | t }}</h2><p>{{ 'l.plansText' | t }}</p></div>
+      <div class="plan-rows">
+        @for (p of api.pub().plans; track p.id) {
+          <article class="plan-row" [class.featured]="!!p.featured">
+            <div class="pr-speed"><strong class="mono">{{ p.downMbps }}</strong><span>Mbps ↓ · <span class="mono">{{ p.upMbps }}</span> ↑</span><b-ruler [value]="p.downMbps" [max]="maxSpeed()"></b-ruler></div>
+            <div class="pr-main">
+              <h3>{{ p.name }}@if (p.featured) { <em>{{ 'l.featured' | t }}</em> }</h3>
+              <p>{{ p.benefits }}</p>
+              <p class="meta">{{ p.equipment }} · {{ 'l.installFee' | t }} {{ p.installCents ? (p.installCents | money) : ('l.free' | t) }} · {{ 'l.loyalty' | t }} {{ p.loyaltyMonths }} {{ 'l.months' | t }}</p>
             </div>
-            @if (plan.photo) { <img class="plan-photo" [src]="plan.photo" [alt]="plan.equipment"> }
-            <div class="plan-price"><strong>{{ money(plan.priceCents) }}</strong><span>{{ t('month') }}</span>
-              <button type="button" class="btn primary" (click)="choosePlan(plan)">{{ t('hire') }}</button></div>
+            @if (p.photo) { <img class="pr-photo" [src]="p.photo" [alt]="p.equipment || p.name" width="96" height="72" loading="lazy"> }
+            <div class="pr-price"><strong class="mono">{{ p.priceCents | money }}</strong><span>{{ 'l.perMonth' | t }}</span>
+              <button type="button" class="btn ghost" (click)="choose(p)">{{ 'l.choose' | t }}</button></div>
           </article>
-        }
+        } @empty { <p class="muted">{{ 'c.empty' | t }}</p> }
       </div>
     </section>
 
-    <section class="band alt" id="cobertura">
-      <div class="band-head"><h2>{{ t('coverageTitle') }}</h2><p>{{ t('coverageText') }}</p></div>
-      <div class="coverage-list">
-        @for (area of api.pub().coverage; track area.id) {
-          <div class="coverage-item"><span class="node-dot" aria-hidden="true"></span>
-            <strong>{{ area.district }}</strong><span>{{ area.city }}</span>
-            <span class="tabular">CEP {{ cepMask(area.cepStart) }} – {{ cepMask(area.cepEnd) }}</span></div>
-        } @empty { <p class="empty">{{ t('empty') }}</p> }
+    <section class="band" id="cobertura">
+      <div class="band-head"><h2>{{ 'l.covTitle' | t }}</h2><p>{{ 'l.covText' | t }}</p></div>
+      <div class="table-wrap">
+        <table class="grid">
+          <thead><tr><th>{{ 'f.district' | t }}</th><th>{{ 'f.city' | t }}</th><th>{{ 'l.cepRange' | t }}</th></tr></thead>
+          <tbody>
+            @for (a of api.pub().coverage; track a.id) {
+              <tr><td><strong>{{ a.district }}</strong></td><td>{{ a.city }}</td><td class="mono">{{ a.cepStart | cep }} – {{ a.cepEnd | cep }}</td></tr>
+            } @empty { <tr><td colspan="3" class="empty">{{ 'c.empty' | t }}</td></tr> }
+          </tbody>
+        </table>
       </div>
     </section>
 
-    <section class="band campaign" id="campanha">
-      <p class="eyebrow">{{ t('campaign') }}</p>
-      <h2>{{ api.pub().provider?.campaignTitle || t('campaign') }}</h2>
-      <p>{{ api.pub().provider?.campaignText }}</p>
-      <div class="row">
-        <button type="button" class="btn lime" (click)="choosePlan(api.pub().plans[0])">{{ t('hire') }}</button>
-        @if (whatsappLink()) { <a class="btn ghost-light" [href]="whatsappLink()" target="_blank" rel="noopener" (click)="track('whatsapp-campanha')">{{ t('talkWhats') }}</a> }
-      </div>
-    </section>
+    @if (api.pub().provider?.campaignTitle) {
+      <section class="campaign" id="campanha">
+        <div><p class="eyebrow light">{{ 'l.campaign' | t }}</p><h2>{{ api.pub().provider?.campaignTitle }}</h2><p>{{ api.pub().provider?.campaignText }}</p></div>
+        @if (whatsappLink()) { <a class="btn ghost-light" [href]="whatsappLink()" target="_blank" rel="noopener" (click)="track('whatsapp-campanha')"><b-icon name="phone" [size]="17"></b-icon>{{ 'l.whats' | t }}</a> }
+      </section>
+    }
 
-    <section class="band" id="contratar">
-      <div class="band-head"><h2>{{ t('hire') }}</h2><p>Dados, escolha do dia e confirmação do provedor.</p></div>
-      <form class="lead-form" (ngSubmit)="sendLead()">
-        <label>{{ t('name') }}<input name="name" autocomplete="name" required [(ngModel)]="lead.name"></label>
-        <label>{{ t('email') }}<input name="email" type="email" autocomplete="email" required [(ngModel)]="lead.email"></label>
-        <label>{{ t('phone') }}<input name="phone" autocomplete="tel" required [(ngModel)]="lead.phone"></label>
-        <label>CEP<input name="leadCep" inputmode="numeric" required [(ngModel)]="lead.cep"></label>
-        <label class="wide">{{ t('address') }}<input name="address" autocomplete="street-address" required [(ngModel)]="lead.address"></label>
-        <label>{{ t('choosePlan') }}<z-select [options]="planOptions()" [value]="lead.planId" (valueChange)="lead.planId = $event"></z-select></label>
-        <label>{{ t('installDay') }}<z-select [options]="windowOptions()" [value]="lead.window" (valueChange)="lead.window = $event"></z-select></label>
-        <div class="wide"><z-calendar [value]="lead.installDate" (valueChange)="lead.installDate = $event"></z-calendar></div>
-        <button type="submit" class="btn primary big" [disabled]="api.busy()">{{ t('sendLead') }}</button>
-        @if (leadResult()) { <p class="coverage-result ok" role="status">{{ leadResult() }}</p> }
-      </form>
-    </section>
-
-    <section class="band alt" id="faq">
-      <div class="band-head"><h2>{{ t('faq') }}</h2></div>
-      <div class="faq-list">
-        @for (item of faqItems(); track item.q) {
-          <div class="faq-item"><button type="button" [attr.aria-expanded]="openFaq() === item.q" (click)="openFaq.set(openFaq() === item.q ? '' : item.q)">{{ item.q }}<z-state-icon variant="plus" [open]="openFaq() === item.q"></z-state-icon></button>
-          @if (openFaq() === item.q) { <p>{{ item.a }}</p> }</div>
+    <section class="band" id="perguntas">
+      <div class="band-head"><h2>{{ 'l.faqTitle' | t }}</h2></div>
+      <div class="faq">
+        @for (n of [1, 2, 3, 4]; track n) {
+          <div class="faq-item" [class.open]="faq() === n">
+            <button type="button" class="faq-q" [attr.aria-expanded]="faq() === n" [attr.aria-controls]="'faq-' + n" (click)="faq.set(faq() === n ? 0 : n)">
+              <span>{{ 'l.faq' + n + 'q' | t }}</span><b-icon [name]="faq() === n ? 'minus' : 'plus'" [size]="18"></b-icon>
+            </button>
+            @if (faq() === n) { <p class="faq-a" [id]="'faq-' + n">{{ 'l.faq' + n + 'a' | t }}</p> }
+          </div>
         }
       </div>
     </section>
@@ -133,74 +206,118 @@ import type { Plan } from '../../shared/types';
     <footer class="land-foot">
       <div><strong>{{ providerName() }}</strong><p>{{ api.pub().provider?.legalName }} {{ api.pub().provider?.cnpj }}</p><p>{{ api.pub().provider?.address }}</p></div>
       <div><p>{{ api.pub().provider?.email }} · {{ api.pub().provider?.phone }}</p>
-      @if (whatsappLink()) { <a [href]="whatsappLink()" target="_blank" rel="noopener" (click)="track('whatsapp-rodape')">{{ t('talkWhats') }}</a> }</div>
+        @if (whatsappLink()) { <a [href]="whatsappLink()" target="_blank" rel="noopener" (click)="track('whatsapp-rodape')">{{ 'l.whats' | t }}</a> }</div>
+      <div><p>{{ 'l.platform' | t }}</p><p class="muted">{{ 'l.photoCredit' | t }}</p></div>
     </footer>
-    <nav class="coverage-strip" aria-label="Atalhos">
-      <button type="button" (click)="scrollTo('planos')">{{ t('plans') }}</button>
-      <button type="button" (click)="scrollTo('cobertura')">{{ t('coverage') }}</button>
-      <button type="button" (click)="scrollTo('contratar')">{{ t('hire') }}</button>
-      <button type="button" (click)="enter.emit()">{{ t('subscriberArea') }}</button>
-    </nav>
   </div>`,
 })
 export class Landing {
   api = inject(Api);
-  @Input() lang: Lang = 'pt-BR';
-  @Output() langChange = new EventEmitter<Lang>();
-  @Output() enter = new EventEmitter<void>();
-  cep = '';
-  lead = { name: '', email: '', phone: '', cep: '', address: '', planId: '', installDate: '', window: 'manhã' };
-  coverageResult = signal<{ covered: boolean; area: string } | null>(null);
-  leadResult = signal('');
-  openFaq = signal('');
-  fiberLines = [
-    'M480 390 C610 310 660 280 760 210 S960 110 1050 75',
-    'M480 390 C640 370 740 360 860 295 S990 235 1060 190',
-    'M760 210 C820 265 840 285 860 295',
-    'M620 110 C680 155 720 185 760 210',
-  ];
-  /** pontos amostrados sobre cada curva de fibra: o pulso percorre a linha (só opacity/transform) */
-  pulses: { x: number; y: number }[][] = [
-    [{ x: 579, y: 329 }, { x: 656, y: 281 }, { x: 879, y: 142 }, { x: 981, y: 101 }],
-    [{ x: 610, y: 373 }, { x: 720, y: 351 }, { x: 945, y: 252 }, { x: 1010, y: 219 }],
-    [{ x: 804, y: 251 }, { x: 833, y: 277 }, { x: 851, y: 290 }],
-    [{ x: 669, y: 147 }, { x: 711, y: 177 }, { x: 742, y: 198 }],
-  ];
-  money = money; cepMask = cepMask;
-  t(key: string): string { return dict[this.lang][key] ?? key; }
-  providerName(): string { return this.api.pub().provider?.name || 'Zelink'; }
-  setLang(value: string): void { this.lang = value as Lang; this.langChange.emit(this.lang); }
+  i18n = inject(I18n);
+  enter = output<void>();
+  String = String;
+  cep = signal('');
+  cepError = signal('');
+  result = signal<CoverageResult | null>(null);
+  planId = signal('');
+  installDate = signal('');
+  period = signal('manhã');
+  shown = signal(0);
+  consent = signal(false);
+  leadError = signal('');
+  sent = signal('');
+  faq = signal(0);
+  form = { name: '', email: '', phone: '', address: '' };
+  private cepInput = viewChild<ElementRef<HTMLInputElement>>('cepInput');
+  private frame = 0;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.frame));
+  }
+  val(event: Event): string { return (event.target as HTMLInputElement).value; }
+  providerName(): string { return this.api.pub().provider?.name || 'Bremilo'; }
+  maxSpeed(): number { return Math.max(1, ...this.api.pub().plans.map((p) => p.downMbps)); }
+  windows(): Option[] { return [{ value: 'manhã', label: this.i18n.s('manhã') }, { value: 'tarde', label: this.i18n.s('tarde') }]; }
+  plan(): Plan | undefined { return this.api.pub().plans.find((p) => String(p.id) === this.planId()); }
+  leadReady(): boolean {
+    const r = this.result();
+    if (!r || this.sent()) return false;
+    return r.covered ? !!this.plan() && !!this.installDate() : true;
+  }
+  examples(): { cep: string; label: string }[] {
+    const cov = this.api.pub().coverage;
+    const out: { cep: string; label: string }[] = [];
+    const first = cov[0];
+    if (first) out.push({ cep: first.cepStart, label: 'l.exCovered' });
+    const outside = '01001000';
+    if (!cov.some((a) => a.cepStart <= outside && a.cepEnd >= outside)) out.push({ cep: outside, label: 'l.exOutside' });
+    return out;
+  }
+  onCep(event: Event): void {
+    const el = event.target as HTMLInputElement;
+    el.value = cepMask(el.value);
+    this.cep.set(el.value);
+  }
+  useExample(cep: string): void { this.cep.set(cepMask(cep)); void this.check(); }
+  async check(): Promise<void> {
+    this.cepError.set('');
+    this.sent.set('');
+    const out = await this.api.attempt(() => this.api.post('/api/coverage/check', { cep: this.cep(), slug: this.api.pub().provider?.slug }));
+    if (!out.ok) { this.cepError.set(out.error); this.result.set(null); return; }
+    const area = (out.data['area'] as CoverageArea | null) ?? null;
+    this.result.set({ covered: out.data['covered'] === true, area, cep: this.cep() });
+    this.planId.set(''); this.installDate.set('');
+    void this.track('consulta-cep');
+  }
+  pickPlan(p: Plan): void {
+    this.planId.set(String(p.id));
+    this.countTo(p.downMbps);
+  }
+  /** Contagem da velocidade (rAF, 600 ms); em reduced-motion mostra o valor final direto. */
+  private countTo(target: number): void {
+    cancelAnimationFrame(this.frame);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.shown.set(target); return; }
+    const start = performance.now();
+    const step = (now: number): void => {
+      const t = Math.min(1, (now - start) / 600);
+      this.shown.set(Math.round(target * (1 - (1 - t) ** 3)));
+      if (t < 1) this.frame = requestAnimationFrame(step);
+    };
+    this.frame = requestAnimationFrame(step);
+  }
+  choose(p: Plan): void {
+    void this.track('cta-plano');
+    this.scrollTo('consulta');
+    if (this.result()?.covered) { this.pickPlan(p); return; }
+    queueMicrotask(() => this.cepInput()?.nativeElement.focus());
+  }
+  async send(): Promise<void> {
+    this.leadError.set('');
+    const r = this.result(); if (!r) return;
+    const out = await this.api.attempt(() => this.api.post('/api/leads', {
+      ...this.form, cep: r.cep, planId: r.covered ? Number(this.planId()) || null : null,
+      installDate: r.covered ? this.installDate() : '', window: this.period(), slug: this.api.pub().provider?.slug,
+    }));
+    if (!out.ok) { this.leadError.set(out.error); return; }
+    const msg = r.covered ? this.i18n.t('l.sentCovered', { date: this.i18n.date(this.installDate()) }) : this.i18n.t('l.sentUncovered');
+    this.sent.set(msg);
+    this.api.notify(msg);
+  }
+  reset(): void {
+    this.sent.set(''); this.result.set(null); this.cep.set(''); this.planId.set(''); this.installDate.set('');
+    this.consent.set(false); this.form = { name: '', email: '', phone: '', address: '' };
+    queueMicrotask(() => this.cepInput()?.nativeElement.focus());
+  }
   go(event: Event, id: string): void { event.preventDefault(); this.scrollTo(id); }
-  scrollTo(id: string): void { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); }
-  rulerWidth(plan: Plan): number { const max = Math.max(1, ...this.api.pub().plans.map((p) => p.downMbps)); return Math.max(8, (plan.downMbps / max) * 100); }
-  nodes(): { x: number; y: number; label: string }[] {
-    const spots = [[560, 355], [760, 210], [985, 95], [860, 295], [1005, 200], [620, 110], [670, 330], [910, 145]];
-    const areas = this.api.pub().coverage.slice(0, spots.length);
-    return areas.map((area, i) => ({ x: spots[i][0], y: spots[i][1], label: areas.filter((a) => a.district === area.district).length > 1 ? `${area.district} · ${area.city}` : area.district }));
+  scrollTo(id: string): void {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
   }
   whatsappLink(): string {
     const whats = this.api.pub().provider?.whatsapp;
-    return whats ? `https://wa.me/${whats}?text=${encodeURIComponent('Olá, gostaria de consultar a disponibilidade de fibra.')}` : '';
+    return whats ? `https://wa.me/${whats}?text=${encodeURIComponent(this.i18n.t('l.whatsText'))}` : '';
   }
-  planOptions(): Option[] { return this.api.pub().plans.map((p) => ({ value: String(p.id), label: `${p.name} · ${money(p.priceCents)}${this.t('month')}` })); }
-  windowOptions(): Option[] { return [{ value: 'manhã', label: this.t('morning') }, { value: 'tarde', label: this.t('afternoon') }]; }
-  faqItems(): { q: string; a: string }[] { return [1, 2, 3].map((i) => ({ q: this.t(`faq${i}q`), a: this.t(`faq${i}a`) })); }
-  async track(kind: string): Promise<void> { await this.api.post('/api/conversions', { kind, slug: this.api.pub().provider?.slug }).catch(() => undefined); }
-  async checkCep(): Promise<void> {
-    const result = await this.api.run(() => this.api.post('/api/coverage/check', { cep: this.cep, slug: this.api.pub().provider?.slug }));
-    if (result) {
-      const area = result['area'] as { district?: string; city?: string } | null;
-      this.coverageResult.set({ covered: result['covered'] === true, area: area ? `${area.district}, ${area.city}.` : '' });
-      this.lead.cep = this.cep;
-    }
-  }
-  choosePlan(plan: Plan | undefined): void {
-    if (plan) this.lead.planId = String(plan.id);
-    void this.track('cta-contratar');
-    this.scrollTo('contratar');
-  }
-  async sendLead(): Promise<void> {
-    const result = await this.api.run(() => this.api.post('/api/leads', { ...this.lead, planId: Number(this.lead.planId) || null, slug: this.api.pub().provider?.slug }));
-    if (result) { this.leadResult.set(String(result['message'] || '')); this.api.notify(this.leadResult()); }
+  async track(kind: string): Promise<void> {
+    await this.api.post('/api/conversions', { kind, slug: this.api.pub().provider?.slug }).catch(() => undefined);
   }
 }
