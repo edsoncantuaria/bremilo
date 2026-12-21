@@ -84,3 +84,11 @@ Fontes/padrões visuais (registrados pelo briefing; sem navegação web externa 
 - `gh repo rename bremilo`: **NÃO EXECUTADO** — `gh` sem autenticação neste ambiente (`gh auth login` / `GH_TOKEN` ausente). Renomeação do repo GitHub pendente.
 - Grep anti-IA no diff staged: verificado antes de cada commit; único falso positivo foi `cursor` (CSS `cursor:` e nome de variável `cursor` do calendário) anotado aqui.
 - Clone mantido (não apagado). Sem deploy/gasto/force/domínio/API paga.
+
+## Correção pós-QA (Bremilo, 21/12/2026)
+- Marca da landing (`Bremilo Fibra`) corrigida para tinta legível no cabeçalho claro: ` .brand strong` com cor explícita `var(--ink)` (contraste sobre fundo claro do cabeçalho). Causa-raiz: `src/landing.css` legado (Zelink, `.land-top .brand { color: #fff }`) ainda era empacotado pelo `angular.json` junto com `src/app.css`; ambos removidos do build e os arquivos legados apagados (CSS ativo único: `src/styles.css`).
+- Hero da landing reduzido (`.photo-band` de `min(52vw,520px)` para `clamp(180px,24vw,300px)`, `object-position: center 38%`) para manter headline + início da consulta (CEP) visíveis na primeira dobra em 1440, mantendo foto única e crédito.
+- Chips de exemplo de CEP no mobile: espaço explícito entre rótulo e CEP no template + `.chip` com `display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap` (evita “Com cobertura24900-000” colado/sobreposto em 390).
+- Resíduo visível em `src/main.ts`: fallback `"Falha ao iniciar o Zelink."` → `"Falha ao iniciar o Bremilo."`. Cookie legado `zelink_session` (server/auth.ts `LEGACY_COOKIE_NAME`) mantido por compatibilidade.
+- Tabela “Rede por bairro”: colisão de classe `.num` (componente de número) com coluna numérica da tabela causava caixas soltas/desalinhamento. CSS do componente renomeado para `.num-field/.num-step/.num-input/.num-fix` (alinhado ao template) e regra de tabela `th.num/td.num` mantida só para alinhamento à direita; colunas ASSINANTES/LEADS alinhadas.
+- QA: `npm run check` PASSOU; `npm test` PASSOU (13); `npm run build` PASSOU; `npm run test:e2e` PASSOU (7/7). Capturas regeneradas em `capturas-depois/` e `docs/assets/`.

@@ -52,7 +52,7 @@ interface CoverageResult { covered: boolean; area: CoverageArea | null; cep: str
             </label>
             <div class="chips" role="group" [attr.aria-label]="'l.examples' | t">
               @for (ex of examples(); track ex.cep) {
-                <button type="button" class="chip" (click)="useExample(ex.cep)"><span>{{ ex.label | t }}</span><b class="mono">{{ ex.cep | cep }}</b></button>
+                <button type="button" class="chip" (click)="useExample(ex.cep)"><span>{{ ex.label | t }}</span> <b class="mono">{{ ex.cep | cep }}</b></button>
               }
             </div>
             <button type="submit" class="btn primary big" [disabled]="api.busy()">{{ (api.busy() ? 'l.checking' : 'l.check') | t }}</button>

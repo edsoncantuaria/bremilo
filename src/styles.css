@@ -149,12 +149,13 @@ textarea.inp { min-height: 90px; resize: vertical; }
 .sw-track.on i { transform: translateX(16px); }
 
 /* Number */
-.num { display: inline-flex; align-items: stretch; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--white); overflow: hidden; }
-.num-btn { width: 40px; border: 0; background: #F4F5F8; color: var(--ink); font-size: 16px; }
-.num-btn:hover { background: #EAEAEE; }
-.num-mid { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); min-width: 90px; }
-.num-mid input { width: 100%; min-width: 40px; border: 0; outline: none; background: transparent; min-height: 40px; font-family: var(--mono); font-size: 14px; text-align: center; }
-.num-affix { color: var(--ink-2); font-size: 12px; font-family: var(--mono); }
+.num-field { display: inline-flex; align-items: stretch; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--white); overflow: hidden; }
+.num-field.bad { border-color: #D8A0A0; }
+.num-step { width: 40px; border: 0; background: #F4F5F8; color: var(--ink); font-size: 16px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.num-step:hover { background: #EAEAEE; }
+.num-step:disabled { opacity: .45; cursor: default; }
+.num-input { width: 100%; min-width: 56px; border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); outline: none; background: transparent; min-height: 40px; padding: 0 8px; font-family: var(--mono); font-size: 14px; text-align: center; color: var(--ink); }
+.num-fix { color: var(--ink-2); font-size: 12px; font-family: var(--mono); display: inline-flex; align-items: center; padding: 0 8px; background: #F8F8FA; }
 
 /* Calendar */
 .cal { border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); padding: 10px; max-width: 320px; }
@@ -271,7 +272,7 @@ table.grid small { display: block; color: var(--ink-2); font-size: 12px; margin-
 .search .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
 .search .inp { padding-left: 38px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.chip { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink-2); font-size: 13px; }
+.chip { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink-2); font-size: 13px; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .chip:hover { background: #F0F1F5; }
 .chip.on { background: var(--accent-soft); color: #095F6E; border-color: #9FCBD3; }
 .field.inline { min-width: 180px; }
@@ -323,12 +324,12 @@ table.grid small { display: block; color: var(--ink-2); font-size: 12px; margin-
 .land { background: var(--field); color: var(--ink); }
 .land-top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 28px; background: rgba(236,236,241,.94); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
 .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; font-size: 16px; }
-.brand strong { font-weight: 600; }
+.brand strong { font-weight: 600; color: var(--ink); }
 .land-links { display: flex; gap: 20px; align-items: center; }
 .land-links a { color: var(--ink-2); text-decoration: none; font-size: 14px; font-weight: 500; }
 .land-links a:hover { color: var(--ink); }
-.photo-band { position: relative; height: min(52vw, 520px); min-height: 280px; overflow: hidden; background: #1E2145; }
-.photo-band .photo { width: 100%; height: 100%; object-fit: cover; filter: saturate(.2) brightness(.72) contrast(1.05); }
+.photo-band { position: relative; height: clamp(180px, 24vw, 300px); overflow: hidden; background: #1E2145; }
+.photo-band .photo { width: 100%; height: 100%; object-fit: cover; object-position: center 38%; filter: saturate(.2) brightness(.72) contrast(1.05); }
 .photo-tint { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(30,33,69,.72) 0%, rgba(30,33,69,.28) 45%, rgba(30,33,69,.10) 100%); }
 .photo-credit { position: absolute; right: 16px; bottom: 12px; color: rgba(255,255,255,.78); font-size: 11px; }
 
