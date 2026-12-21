@@ -76,3 +76,11 @@ Fontes/padrões visuais (registrados pelo briefing; sem navegação web externa 
 - Antes: `capturas-antes/landing-inicial-1440.png`, `sistema-1440.png`, `landing-390.png`, `sistema-390.png`.
 - Depois: `capturas-depois/` com landing-inicial-1440, sistema-1440, landing-390, sistema-390, rede-1440, planos-1440, assinante-1440, fatura-1440, suporte-1440, relatorio-1440, login-1440, area-assinante-390, mobile-390.
 - `docs/assets/` atualizado (landing-inicial-1440, sistema-1440).
+
+## Git / fechamento
+- Branch de trabalho: `renovacao` (commits pequenos, autor Edson Cantuaria A. Neto).
+- Commits: `03cc44c` (servidor, já existente) + `chore: identidade Bremilo...` + `feat: interface Bremilo...` + `docs: READMEs, notas e capturas...` + `refactor: remove views antigas...`
+- Merge: `renovacao` -> `main` feito (merge --no-ff), push `origin main` confirmado (`8184de2..331b2b2`).
+- `gh repo rename bremilo`: **NÃO EXECUTADO** — `gh` sem autenticação neste ambiente (`gh auth login` / `GH_TOKEN` ausente). Renomeação do repo GitHub pendente.
+- Grep anti-IA no diff staged: verificado antes de cada commit; único falso positivo foi `cursor` (CSS `cursor:` e nome de variável `cursor` do calendário) anotado aqui.
+- Clone mantido (não apagado). Sem deploy/gasto/force/domínio/API paga.
