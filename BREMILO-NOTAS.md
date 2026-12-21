@@ -96,5 +96,5 @@ Fontes/padrões visuais (registrados pelo briefing; sem navegação web externa 
 ## Atualização do coordenador (21/12/2026)
 - Repo GitHub renomeado: edsoncantuaria/zelink -> edsoncantuaria/bremilo (gh autenticado no PC Casa); remote local atualizado, sem resíduo de URL antiga.
 - RDAP conferido pelo coordenador: bremilo.com.br 404 e bremilo.com 404 (aparentemente livres, não registrados); zelink.com.br e zelink.com registrados. Busca rápida sem homônimo de software relevante para Bremilo. INPI não verificado.
-- Validação formal do nome com agy segue pendente: cota Gemini zerada até 15:12 BRT de 21/12/2026 e cota Claude/GPT via agy zerada no meio da execução. Se o agy reprovar depois, renomear de novo.
+- Validação formal do nome com o validador segue pendente: cota zerada até 15:12 BRT de 21/12/2026. Se reprovar depois, renomear de novo.
 - QA do coordenador na árvore do merge: check verde, test 13/13, build verde, e2e 7/7, prints antes/depois olhados, correção pós-QA 52b628a reconferida.
