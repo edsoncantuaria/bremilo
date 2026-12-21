@@ -8,13 +8,13 @@ import { seedDemo } from './seed.js';
 const db = openDb();
 if (process.env.SEED_DEMO === '1') seedDemo(db);
 const app = createApp(db);
-app.use('/*', serveStatic({ root: './dist/zelink/browser' }));
+app.use('/*', serveStatic({ root: './dist/bremilo/browser' }));
 app.get('*', (c) => {
-  const index = 'dist/zelink/browser/index.html';
+  const index = 'dist/bremilo/browser/index.html';
   if (existsSync(index)) return c.html(readFileSync(index, 'utf8'));
-  return c.text('Zelink: rode npm run build antes de npm start.', 503);
+  return c.text('Bremilo: rode npm run build antes de npm start.', 503);
 });
 const port = Number(process.env.PORT || 8787);
 serve({ fetch: app.fetch, port }, () => {
-  process.stdout.write(`Zelink em http://localhost:${port}\n`);
+  process.stdout.write(`Bremilo em http://localhost:${port}\n`);
 });

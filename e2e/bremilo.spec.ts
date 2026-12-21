@@ -21,8 +21,8 @@ test('admin entra, vê mapa/planos, cadastra bairro, move pedido no drawer e fil
   await page.goto('/');
   await page.getByRole('button', { name: 'Área do assinante' }).first().click();
   await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
-  await page.getByLabel('E-mail').fill('admin@zelink.example');
-  await page.getByLabel('Senha').fill('zelink-admin-2026');
+  await page.getByLabel('E-mail').fill('admin@bremilo.example');
+  await page.getByLabel('Senha').fill('bremilo-admin-2026');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('heading', { name: 'Mapa e planos' })).toBeVisible();
   await expect(page.getByText('Turbo 1000')).toBeVisible();
@@ -63,7 +63,7 @@ test('assinante paga parcial, abre chamado e mede velocidade', async ({ page }) 
   await page.getByRole('button', { name: 'Área do assinante' }).first().click();
   await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
   await page.getByLabel('E-mail').fill('carlos@exemplo.com');
-  await page.getByLabel('Senha').fill('zelink-assinante-2026');
+  await page.getByLabel('Senha').fill('bremilo-assinante-2026');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('heading', { name: 'Fibra' })).toBeVisible();
   await page.getByRole('button', { name: 'Faturas', exact: true }).click();

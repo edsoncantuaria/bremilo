@@ -6,6 +6,7 @@ import { seedDemo } from '../server/seed.js';
 import { validImage } from '../server/auth.js';
 import { verifyWebhook } from '../server/payments.js';
 
+const future = (days: number): string => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
 let db: Db;
 let app: ReturnType<typeof createApp>;
 const json = (res: Response) => res.json() as Promise<Record<string, unknown>>;
@@ -28,10 +29,11 @@ describe('cobertura e leads', () => {
     expect(outside['covered']).toBe(false);
   });
   it('lead coberto agenda instalação; sem cobertura fica registrado', async () => {
-    const covered = await json(await app.request('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Teste Um', email: 't1@exemplo.com', phone: '21999990000', cep: '24230010', address: 'Rua A, 10', installDate: '2026-12-20' }) }));
+    const before = (db.prepare("SELECT COUNT(*) c FROM visits WHERE kind='instalação'").get() as { c: number }).c;
+    const covered = await json(await app.request('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Teste Um', email: 't1@exemplo.com', phone: '21999990000', cep: '24230010', address: 'Rua A, 10', installDate: future(3) }) }));
     expect(covered['covered']).toBe(true);
     const visits = db.prepare("SELECT COUNT(*) c FROM visits WHERE kind='instalação'").get() as { c: number };
-    expect(visits.c).toBeGreaterThan(3);
+    expect(visits.c).toBe(before + 1);
     const outside = await json(await app.request('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Teste Dois', email: 't2@exemplo.com', phone: '21999990000', cep: '20040020', address: 'Rua B, 20' }) }));
     expect(outside['covered']).toBe(false);
   });
@@ -39,23 +41,23 @@ describe('cobertura e leads', () => {
 
 describe('auth e autorização', () => {
   it('login com cookie HttpOnly e papel correto', async () => {
-    const res = await app.request('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@zelink.example', password: 'zelink-admin-2026' }) });
+    const res = await app.request('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@bremilo.example', password: 'bremilo-admin-2026' }) });
     expect(res.headers.get('set-cookie')).toContain('HttpOnly');
     const me = await json(await app.request('/api/me', { headers: { cookie: (res.headers.get('set-cookie') || '').split(';')[0] } }));
     expect((me['user'] as Record<string, unknown>)['role']).toBe('admin');
   });
   it('assinante não acessa admin e admin não acessa área do assinante', async () => {
-    const subCookie = await login('carlos@exemplo.com', 'zelink-assinante-2026');
+    const subCookie = await login('carlos@exemplo.com', 'bremilo-assinante-2026');
     expect((await app.request('/api/admin/overview', { headers: { cookie: subCookie } })).status).toBe(403);
-    const adminCookie = await login('admin@zelink.example', 'zelink-admin-2026');
+    const adminCookie = await login('admin@bremilo.example', 'bremilo-admin-2026');
     expect((await app.request('/api/subscriber/overview', { headers: { cookie: adminCookie } })).status).toBe(403);
     expect((await app.request('/api/admin/overview')).status).toBe(403);
   });
   it('senha errada não entra e recuperação sem SMTP falha visível', async () => {
-    const bad = await app.request('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@zelink.example', password: 'errada-errada' }) });
+    const bad = await app.request('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@bremilo.example', password: 'errada-errada' }) });
     expect(bad.status).toBe(401);
     delete process.env.SMTP_HOST;
-    const forgot = await app.request('/api/auth/forgot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@zelink.example' }) });
+    const forgot = await app.request('/api/auth/forgot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@bremilo.example' }) });
     expect(forgot.status).toBe(503);
   });
   it('registro cria provedor e conta admin', async () => {
@@ -68,7 +70,7 @@ describe('auth e autorização', () => {
 
 describe('planos, assinantes e faturas', () => {
   it('admin cadastra plano com foto validada por magic bytes', async () => {
-    const cookie = await login('admin@zelink.example', 'zelink-admin-2026');
+    const cookie = await login('admin@bremilo.example', 'bremilo-admin-2026');
     const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=';
     expect(validImage(png)).toBe(true);
     expect(validImage('data:image/png;base64,aGVsbG8=')).toBe(false);
@@ -78,7 +80,7 @@ describe('planos, assinantes e faturas', () => {
     expect(bad.status).toBe(400);
   });
   it('gera faturas do mês sem duplicar e exporta CSV', async () => {
-    const cookie = await login('admin@zelink.example', 'zelink-admin-2026');
+    const cookie = await login('admin@bremilo.example', 'bremilo-admin-2026');
     const first = await json(await app.request('/api/admin/invoices/generate', { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: '{}' }));
     const second = await json(await app.request('/api/admin/invoices/generate', { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: '{}' }));
     expect(Number(first['created'])).toBeGreaterThanOrEqual(0);
@@ -92,14 +94,14 @@ describe('planos, assinantes e faturas', () => {
 describe('pagamento parcial, parcelado e webhook', () => {
   it('sem provedor configurado, pagamento falha visível', async () => {
     delete process.env.PAYMENT_PROVIDER;
-    const cookie = await login('carlos@exemplo.com', 'zelink-assinante-2026');
+    const cookie = await login('carlos@exemplo.com', 'bremilo-assinante-2026');
     const overview = await json(await app.request('/api/subscriber/overview', { headers: { cookie } }));
     const invoice = (overview['invoices'] as Record<string, unknown>[]).find((i) => Number(i['amountCents']) > Number(i['paidCents']));
     const res = await app.request('/api/subscriber/pay', { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ invoiceId: invoice?.['id'], amountCents: 1000, installments: 3, method: 'cartao' }) });
     expect(res.status).toBe(503);
   });
   it('valida valor parcial e parcelas 1-12', async () => {
-    const cookie = await login('carlos@exemplo.com', 'zelink-assinante-2026');
+    const cookie = await login('carlos@exemplo.com', 'bremilo-assinante-2026');
     const overview = await json(await app.request('/api/subscriber/overview', { headers: { cookie } }));
     const invoice = (overview['invoices'] as Record<string, unknown>[])[0];
     const tooMuch = await app.request('/api/subscriber/pay', { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ invoiceId: invoice['id'], amountCents: 99999999, installments: 1, method: 'pix' }) });
@@ -126,10 +128,10 @@ describe('pagamento parcial, parcelado e webhook', () => {
 
 describe('assinante: chamado, visita, velocidade e troca de plano', () => {
   it('fluxos completos gravam no banco', async () => {
-    const cookie = await login('carlos@exemplo.com', 'zelink-assinante-2026');
+    const cookie = await login('carlos@exemplo.com', 'bremilo-assinante-2026');
     const ticket = await app.request('/api/subscriber/tickets', { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ subject: 'Sem sinal', category: 'sinal', description: 'A luz do roteador ficou vermelha.' }) });
     expect(ticket.status).toBe(201);
-    const visit = await app.request('/api/subscriber/visits', { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ date: '2026-12-22', window: 'tarde' }) });
+    const visit = await app.request('/api/subscriber/visits', { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ date: future(4), window: 'tarde' }) });
     expect(visit.status).toBe(201);
     const speed = await app.request('/api/subscriber/speedtests', { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ downMbps: 601.2, upMbps: 299.8, pingMs: 8 }) });
     expect(speed.status).toBe(201);
