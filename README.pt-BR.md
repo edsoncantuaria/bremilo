@@ -1,55 +1,46 @@
-# Zelink
+# Bremilo
 
-Site, mapa de cobertura, planos, área do assinante e gestão para provedor regional de fibra — num produto só. Consulta de cobertura pelo CEP, contratação com dia de instalação, pagamento da fatura (tudo ou uma parte, de 1 a 12 vezes), chamado com foto, visita técnica e medição de velocidade real no navegador. O provedor cadastra bairros e faixas de CEP, planos com foto do equipamento, assinantes, contratos e faturas, e acompanha pedidos, chamados, instalações e métricas reais com exportação CSV.
+Central de rede e gestão para provedor regional de fibra.
 
-![Landing do Zelink como campo verde-petróleo em tela cheia com o mapa de cobertura e nós lima](docs/assets/landing-1440.png)
-![Planos na régua de velocidade](docs/assets/planos-1440.png)
-![Mapa e planos do provedor](docs/assets/admin-mapa-1440.png)
-![Faturas do assinante](docs/assets/assinante-1440.png)
+## O que faz
+- **Site público**: consulta de cobertura por CEP (base real por bairro/faixa), planos na régua de velocidade, pedido de instalação com data/período e captura de lead fora da cobertura.
+- **Provedor**: operação do dia (instalações/visitas), rede (faixas de CEP com demanda sem cobertura), planos (foto do equipamento, destaque, ativar/desativar), assinantes/contratos, cobrança (faturas, pagamento parcial/total 1–12x, cancelamento preservando pago), suporte (chamados com foto, resposta, visitas técnicas), relatórios/exportação CSV/backup JSON, conta.
+- **Assinante**: plano/contrato, faturas com saldo e 2ª via, pagamento parcial/total, chamados com foto, agendamento de visita, teste de velocidade real (download/upload/ping), pedido de troca de plano.
 
-English: [README.md](README.md) · Español: [README.es.md](README.es.md)
+## Limites honestos
+- Pagamento real depende de env (`Mercado Pago`, `Stripe`, `Pix` genérico ou manual). Sem chave/configuração, a cobrança falha de forma visível e honesta; o registro manual parcial/total continua disponível.
+- Webhook de pagamento é assinado/idempotente no servidor; sem provedor configurado não há confirmação automática.
+- E-mail de recuperação exige SMTP configurado; sem env a API retorna erro claro.
+- Sem mapa geográfico inventado: cobertura é cadastro tabular por bairro/faixa de CEP.
 
-## O que tem dentro
+## Telas
+Landing (consulta CEP + prova de plano/instalação) · Operação · Rede · Planos · Assinantes · Cobrança · Suporte · Relatórios · Conta · Área do assinante (Início/Faturas/Suporte/Velocidade).
 
-- **Site público** em pt-BR, inglês e espanhol: landing com mapa de nós de fibra, planos na régua de velocidade, consulta de cobertura por CEP contra a base cadastrada (sem inventar cobertura), landing de campanha com rastreio de clique, FAQ e WhatsApp configurável.
-- **Contratação**: pedido com endereço, plano e dia de instalação no calendário próprio; funil de pedidos no painel.
-- **Área do assinante**: contrato, faturas com 2ª via imprimível, pagamento parcial e parcelado (Mercado Pago, Stripe ou Pix por ambiente, webhook assinado), histórico, chamado com foto, visita técnica agendada, teste de velocidade medido no navegador e pedido de troca de plano.
-- **Painel do provedor**: logo e dados do provedor, cobertura por cidade/bairro/faixa de CEP com polígono, planos com foto do roteador, assinantes com foto e contrato, geração de faturas do mês, faturas vencidas, chamados, instalações do dia, métricas reais e CSV.
-- **Conta completa**: cadastro do provedor, login com sessão HttpOnly, senha com scrypt, recuperação por e-mail SMTP real, rate limit e autorização por papel no servidor.
-
-## Stack
-
-Angular 20 + TypeScript (zoneless, componentes próprios, zero UI nativa), Hono em Node 24 com `node:sqlite`, fonte Mulish self-hosted, Vitest e Playwright.
-
-## Como executar
-
+## Rodar local
 ```bash
 npm ci
-npm run build
-npm start          # http://localhost:8787
+cp .env.example .env
+npm run dev
+# API/servidor: npm run start (ou npm run build && PORT=8787 npx tsx server/index.ts)
 ```
 
-Primeiro uso: abra o site, entre em "Área do assinante" e cadastre a conta do provedor. Depois cadastre bairros de cobertura e planos — o site só responde cobertura com essa base.
+## Env / chaves
+Ver `.env.example`. Principais: `PORT`, `DATABASE_PATH`, `SEED_DEMO` (somente demo), `AUTH_COOKIE_SECURE`, `APP_BASE_URL`, SMTP (`SMTP_*`), pagamento (`PAYMENT_PROVIDER`, `MERCADOPAGO_*`, `STRIPE_*`, `PIX_*`).
 
-`SEED_DEMO=1 npm start` carrega dados fictícios rotulados, só para testes e capturas. Nunca vem ligado.
+## Produção
+- `SEED_DEMO=0` (ou ausente). Não usar seed demo em produção.
+- `AUTH_COOKIE_SECURE=1` atrás de HTTPS.
+- Configurar SMTP para recuperação de senha.
+- Configurar provedor de pagamento + webhook assinado; sem isso manter operação manual.
+- Backup: `GET /api/admin/backup.json` (admin autenticado).
 
-## Configuração
-
-Variáveis em `.env.example`: servidor e banco (`PORT`, `DATABASE_PATH`, `APP_URL`, `COOKIE_SECURE`), e-mail de recuperação (`SMTP_*`) e pagamento (`PAYMENT_PROVIDER` = `mercadopago`, `stripe` ou `pix`, com as credenciais e segredos de webhook de cada um). Webhooks em `/api/webhooks/<provedor>`, sempre com assinatura verificada antes de baixar fatura.
-
-## Verificação
-
+## Validação
 ```bash
-npm run check && npm test && npm run build && npm run test:e2e
-npm run screenshots
+npm run check
+npm test
+npm run build
+npm run test:e2e
 ```
 
-Roda de clone limpo com `npm ci`, sem segredo e sem rede externa (dublês nos testes).
-
-## Deploy
-
-Build, variáveis de ambiente, `npm start` atrás do proxy reverso com HTTPS, webhook do provedor de pagamento apontando para `/api/webhooks/<provedor>` e backup do arquivo SQLite.
-
-## Licença
-
-MIT — ver [LICENSE](LICENSE).
+## Foto
+Hero: Wikimedia Commons — “Easton Utilities Fiber Optic Cable Work Demonstration (20230920-USDA-RD-CDP-4778).jpg”, USDA Rural Development (USDAgov), domínio público. Arquivo: `public/images/hero-fiber.jpg`.
