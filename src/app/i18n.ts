@@ -1,56 +1,115 @@
+import { Injectable, Pipe, type PipeTransform, inject, signal } from '@angular/core';
+import { DICT } from './dict';
+
 export type Lang = 'pt-BR' | 'en' | 'es';
-export const dict: Record<Lang, Record<string, string>> = {
-  'pt-BR': {
-    tagline: 'Fibra que chega à rua, sem letra miúda.', plans: 'Planos', coverage: 'Cobertura', faq: 'Perguntas',
-    subscriberArea: 'Área do assinante', checkCep: 'Consultar CEP', cepPlaceholder: 'CEP, ex. 24230-010',
-    covered: 'Tem fibra neste endereço.', notCovered: 'Ainda sem fibra nesse CEP. Deixar contato para aviso quando chegar.',
-    hire: 'Contratar', month: '/mês', down: 'download', up: 'upload', install: 'instalação', free: 'grátis',
-    loyalty: 'fidelidade', months: 'meses', featured: 'mais escolhido', campaign: 'Campanha', talkWhats: 'Falar no WhatsApp',
-    coverageTitle: 'Onde a fibra já passa', coverageText: 'Consulta pelo CEP contra a base cadastrada pelo provedor. Fora da base, sem cobertura inventada.',
-    plansTitle: 'Planos na régua de velocidade', plansText: 'Download, upload, instalação e fidelidade na mesma linha.',
-    faq1q: 'Como saber se tem fibra em casa?', faq1a: 'Consulta do CEP aqui. A resposta vem da base de bairros e faixas cadastrada pelo provedor.',
-    faq2q: 'Pagamento de só uma parte da fatura?', faq2a: 'Sim. Pagamento parcial agora, parcelamento de 1 a 12 vezes quando o meio aceita e quitação do resto depois.',
-    faq3q: 'Como acompanhar a instalação?', faq3a: 'Escolha do dia no calendário ao contratar e acompanhamento da visita na área do assinante.',
-    name: 'Nome', email: 'E-mail', phone: 'Telefone', address: 'Endereço', sendLead: 'Enviar pedido',
-    installDay: 'Dia preferido para a instalação', morning: 'manhã', afternoon: 'tarde', choosePlan: 'Plano desejado',
-    login: 'Entrar', register: 'Cadastrar provedor', password: 'Senha', providerName: 'Nome do provedor',
-    forgot: 'Recuperar senha', sendReset: 'Enviar link por e-mail', newPassword: 'Nova senha', savePassword: 'Salvar nova senha',
-    logout: 'Sair', backSite: 'Voltar ao site', loading: 'Carregando…', empty: 'Nada por aqui ainda.',
-  },
-  en: {
-    tagline: 'Fiber that reaches the street, with no fine print.', plans: 'Plans', coverage: 'Coverage', faq: 'Questions',
-    subscriberArea: 'Subscriber area', checkCep: 'Check ZIP code', cepPlaceholder: 'ZIP code',
-    covered: 'Fiber is available at this address.', notCovered: 'No fiber at this ZIP code yet. Leave a contact for a notification when it arrives.',
-    hire: 'Subscribe', month: '/month', down: 'download', up: 'upload', install: 'installation', free: 'free',
-    loyalty: 'loyalty term', months: 'months', featured: 'most chosen', campaign: 'Campaign', talkWhats: 'Talk on WhatsApp',
-    coverageTitle: 'Where fiber already runs', coverageText: 'Check ZIP code against the base registered by the provider. If it is not there, coverage is not invented.',
-    plansTitle: 'Plans on the speed ruler', plansText: 'Download, upload, installation and loyalty term on the same line.',
-    faq1q: 'How to know if fiber reaches home?', faq1a: 'Check ZIP code here. The answer comes from the districts and ranges registered by the provider.',
-    faq2q: 'Paying only part of the bill?', faq2a: 'Yes. Partial payment now, 1 to 12 installments when supported, and the rest settled later.',
-    faq3q: 'How to follow the installation?', faq3a: 'Day picked on the calendar at subscription and visit followed in the subscriber area.',
-    name: 'Name', email: 'Email', phone: 'Phone', address: 'Address', sendLead: 'Send request',
-    installDay: 'Preferred installation day', morning: 'morning', afternoon: 'afternoon', choosePlan: 'Desired plan',
-    login: 'Sign in', register: 'Register provider', password: 'Password', providerName: 'Provider name',
-    forgot: 'Recover password', sendReset: 'Send link by email', newPassword: 'New password', savePassword: 'Save new password',
-    logout: 'Sign out', backSite: 'Back to the site', loading: 'Loading…', empty: 'Nothing here yet.',
-  },
-  es: {
-    tagline: 'Fibra que llega a la calle, sin letra pequeña.', plans: 'Planes', coverage: 'Cobertura', faq: 'Preguntas',
-    subscriberArea: 'Área del abonado', checkCep: 'Consultar código postal', cepPlaceholder: 'Código postal',
-    covered: 'Hay fibra en esta dirección.', notCovered: 'Aún sin fibra en ese código postal. Dejar contacto para aviso cuando llegue.',
-    hire: 'Contratar', month: '/mes', down: 'descarga', up: 'subida', install: 'instalación', free: 'gratis',
-    loyalty: 'permanencia', months: 'meses', featured: 'más elegido', campaign: 'Campaña', talkWhats: 'Hablar por WhatsApp',
-    coverageTitle: 'Dónde ya pasa la fibra', coverageText: 'Consultar código postal contra la base registrada por el proveedor. Si no está, sin cobertura inventada.',
-    plansTitle: 'Planes en la regla de velocidad', plansText: 'Descarga, subida, instalación y permanencia en la misma línea.',
-    faq1q: '¿Cómo saber si hay fibra en casa?', faq1a: 'Consultar código postal aquí. La respuesta viene de los barrios y rangos registrados por el proveedor.',
-    faq2q: '¿Pago de solo una parte de la factura?', faq2a: 'Sí. Pago parcial ahora, de 1 a 12 cuotas cuando el medio lo acepta y liquidación del resto después.',
-    faq3q: '¿Cómo seguir la instalación?', faq3a: 'Elección del día en el calendario al contratar y seguimiento de la visita en el área del abonado.',
-    name: 'Nombre', email: 'Correo', phone: 'Teléfono', address: 'Dirección', sendLead: 'Enviar pedido',
-    installDay: 'Día preferido para la instalación', morning: 'mañana', afternoon: 'tarde', choosePlan: 'Plan deseado',
-    login: 'Entrar', register: 'Registrar proveedor', password: 'Contraseña', providerName: 'Nombre del proveedor',
-    forgot: 'Recuperar contraseña', sendReset: 'Enviar enlace por correo', newPassword: 'Nueva contraseña', savePassword: 'Guardar nueva contraseña',
-    logout: 'Salir', backSite: 'Volver al sitio', loading: 'Cargando…', empty: 'Nada por aquí todavía.',
-  },
+export const LANGS: Lang[] = ['pt-BR', 'en', 'es'];
+const LOCALE: Record<Lang, string> = { 'pt-BR': 'pt-BR', en: 'en-US', es: 'es-ES' };
+const STORE = 'bremilo.lang';
+
+function initialLang(): Lang {
+  try {
+    const saved = localStorage.getItem(STORE);
+    if (saved && (LANGS as string[]).includes(saved)) return saved as Lang;
+  } catch { /* armazenamento indisponível */ }
+  return 'pt-BR';
+}
+
+export const isoToday = (): string => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-export const money = (cents: number): string => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-export const cepMask = (cep: string): string => cep.length === 8 ? `${cep.slice(0, 5)}-${cep.slice(5)}` : cep;
+export const addDays = (iso: string, days: number): string => {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  const date = new Date(y, m - 1, d + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+export const cepMask = (cep: string): string => {
+  const d = (cep || '').replace(/\D/g, '').slice(0, 8);
+  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+};
+/** Valor digitado em reais (aceita vírgula) para centavos inteiros. */
+export const parseMoneyToCents = (text: string): number => {
+  const n = Number(String(text).replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
+  return Number.isFinite(n) ? Math.round(n * 100) : 0;
+};
+
+@Injectable({ providedIn: 'root' })
+export class I18n {
+  lang = signal<Lang>(initialLang());
+  constructor() { this.apply(this.lang()); }
+  set(lang: Lang): void {
+    this.lang.set(lang);
+    try { localStorage.setItem(STORE, lang); } catch { /* ignora */ }
+    this.apply(lang);
+  }
+  private apply(lang: Lang): void { document.documentElement.lang = lang; }
+  locale(): string { return LOCALE[this.lang()]; }
+  t(key: string, params?: Record<string, string | number>): string {
+    let text = DICT[this.lang()][key] ?? DICT['pt-BR'][key] ?? key;
+    if (params) for (const [k, v] of Object.entries(params)) text = text.split(`{${k}}`).join(String(v));
+    return text;
+  }
+  /** Rótulo de um valor de domínio vindo do servidor (status, método, categoria…). */
+  s(value: string): string {
+    const key = `v.${value}`;
+    return DICT[this.lang()][key] ?? DICT['pt-BR'][key] ?? value;
+  }
+  money(cents: number): string {
+    return new Intl.NumberFormat(this.locale(), { style: 'currency', currency: 'BRL' }).format((cents || 0) / 100);
+  }
+  date(iso: string): string {
+    if (!iso) return '—';
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number) as [number, number, number];
+    if (!y || !m || !d) return iso;
+    return new Intl.DateTimeFormat(this.locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(y, m - 1, d));
+  }
+  dateLong(iso: string): string {
+    if (!iso) return '—';
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number) as [number, number, number];
+    return new Intl.DateTimeFormat(this.locale(), { weekday: 'short', day: '2-digit', month: 'short' }).format(new Date(y, m - 1, d));
+  }
+  monthYear(date: Date): string {
+    return new Intl.DateTimeFormat(this.locale(), { month: 'long', year: 'numeric' }).format(date);
+  }
+  weekdays(): string[] {
+    const base = new Date(2026, 0, 4); // domingo
+    return Array.from({ length: 7 }, (_, i) =>
+      new Intl.DateTimeFormat(this.locale(), { weekday: 'narrow' }).format(new Date(base.getFullYear(), base.getMonth(), base.getDate() + i)));
+  }
+  /** Carimbo do SQLite (UTC, "AAAA-MM-DD HH:MM:SS") como data local curta. */
+  stamp(value: string): string {
+    if (!value) return '—';
+    const date = new Date(`${value.replace(' ', 'T')}Z`);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat(this.locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(date);
+  }
+  number(value: number, digits = 0): string {
+    return new Intl.NumberFormat(this.locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+  }
+}
+
+/** Pipe impuro: relê o idioma (signal) a cada verificação da view. */
+@Pipe({ name: 't', standalone: true, pure: false })
+export class TPipe implements PipeTransform {
+  private i18n = inject(I18n);
+  transform(key: string, params?: Record<string, string | number>): string { return this.i18n.t(key, params); }
+}
+@Pipe({ name: 'sv', standalone: true, pure: false })
+export class StatusPipe implements PipeTransform {
+  private i18n = inject(I18n);
+  transform(value: string): string { return this.i18n.s(value); }
+}
+@Pipe({ name: 'money', standalone: true, pure: false })
+export class MoneyPipe implements PipeTransform {
+  private i18n = inject(I18n);
+  transform(cents: number): string { return this.i18n.money(cents); }
+}
+@Pipe({ name: 'day', standalone: true, pure: false })
+export class DayPipe implements PipeTransform {
+  private i18n = inject(I18n);
+  transform(iso: string): string { return this.i18n.date(iso); }
+}
+@Pipe({ name: 'cep', standalone: true })
+export class CepPipe implements PipeTransform {
+  transform(value: string): string { return cepMask(value); }
+}
